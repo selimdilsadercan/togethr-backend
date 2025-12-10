@@ -3,7 +3,7 @@ import { supabase } from "./supabase"
 
 export interface UploadCardImageRequest {
   cardId: string
-  imageBlob: ArrayBuffer
+  imageBase64: string // Base64 encoded image data
 }
 
 export interface UploadCardImageResponse {
@@ -14,14 +14,17 @@ export interface UploadCardImageResponse {
 
 export const uploadCardImage = api(
   { method: "POST", path: "/upload-card-image", expose: true },
-  async ({ cardId, imageBlob }: UploadCardImageRequest): Promise<UploadCardImageResponse> => {
+  async ({ cardId, imageBase64 }: UploadCardImageRequest): Promise<UploadCardImageResponse> => {
     try {
       const fileName = `card-${cardId}-${Date.now()}.jpg`
       const filePath = `card-images/${fileName}`
 
+      // Convert base64 to buffer
+      const buffer = Buffer.from(imageBase64, 'base64')
+
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('card-images')
-        .upload(filePath, imageBlob, {
+        .upload(filePath, buffer, {
           contentType: 'image/jpeg',
           upsert: true
         })
