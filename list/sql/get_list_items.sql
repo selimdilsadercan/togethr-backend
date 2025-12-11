@@ -10,22 +10,22 @@ DECLARE
     v_result JSON;
 BEGIN
     SELECT COALESCE(
-        json_agg(
-            json_build_object(
-                'id', i.id,
-                'list_id', i.list_id,
-                'name', i.name,
-                'image_url', i.image_url,
-                'metadata', i.metadata,
-                'created_at', i.created_at,
-                'updated_at', i.updated_at
-            )
-        ),
+        json_agg(t),
         '[]'::json
     ) INTO v_result
-    FROM activity_item i
-    WHERE i.list_id = p_list_id
-    ORDER BY i.created_at ASC;
+    FROM (
+        SELECT 
+            i.id,
+            i.list_id,
+            i.name,
+            i.image_url,
+            i.metadata,
+            i.created_at,
+            i.updated_at
+        FROM activity_item i
+        WHERE i.list_id = p_list_id
+        ORDER BY i.created_at ASC
+    ) t;
     
     RETURN v_result;
 END;
