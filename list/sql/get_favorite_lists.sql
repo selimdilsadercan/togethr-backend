@@ -1,4 +1,4 @@
-g-- GET FAVORITE LISTS - Kullanıcının favori listeleri
+-- GET FAVORITE LISTS - Kullanıcının favori listeleri
 -- =====================================================
 DROP FUNCTION IF EXISTS get_favorite_lists(UUID);
 CREATE FUNCTION get_favorite_lists(p_user_id UUID)
