@@ -455,7 +455,7 @@ export namespace session {
     }
 
     export interface CreateSessionRequest {
-        userId: string
+        clerkId: string
         listId?: string
         sessionName?: string
     }
@@ -469,6 +469,12 @@ export namespace session {
     export interface GetSessionResponse {
         success: boolean
         data?: SessionDetails
+        error?: string
+    }
+
+    export interface GetUserByClerkIdResponse {
+        success: boolean
+        user?: User
         error?: string
     }
 
@@ -486,6 +492,15 @@ export namespace session {
         "joined_at": string
     }
 
+    export interface User {
+        "user_id": string
+        username: string
+        email: string
+        role: string
+        status: string
+        "created_at": string
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -493,6 +508,7 @@ export namespace session {
             this.baseClient = baseClient
             this.createSession = this.createSession.bind(this)
             this.getSession = this.getSession.bind(this)
+            this.getUserByClerkId = this.getUserByClerkId.bind(this)
         }
 
         public async createSession(params: CreateSessionRequest): Promise<CreateSessionResponse> {
@@ -505,6 +521,12 @@ export namespace session {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/get-session/${encodeURIComponent(sessionId)}`)
             return await resp.json() as GetSessionResponse
+        }
+
+        public async getUserByClerkId(clerkId: string): Promise<GetUserByClerkIdResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/get-user-by-clerk-id/${encodeURIComponent(clerkId)}`)
+            return await resp.json() as GetUserByClerkIdResponse
         }
     }
 }

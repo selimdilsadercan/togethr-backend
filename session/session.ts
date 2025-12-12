@@ -98,16 +98,46 @@ export const createSession = api(
     { method: "POST", path: "/create-session", expose: true },
     async (req: CreateSessionRequest): Promise<CreateSessionResponse> => {
         try {
+            console.log('=== CREATE SESSION DEBUG ===');
+            console.log('Request received:', JSON.stringify(req, null, 2));
+            console.log('Clerk ID:', req.clerkId);
+            
             // First get the user ID from Clerk ID
             const { data: userData, error: userError } = await supabase.rpc('get_user_by_clerk_id', {
                 p_clerk_id: req.clerkId
             })
 
-            if (userError || !userData || userData.length === 0) {
-                return { success: false, error: 'User not found' }
+            console.log('User lookup result:', {
+                error: userError,
+                data: userData,
+                dataLength: userData?.length
+            });
+
+            if (userError) {
+                console.error('User lookup error:', userError);
+                return { success: false, error: `User lookup error: ${userError.message}` }
+            }
+
+            if (!userData || userData.length === 0) {
+                console.log('No user found for Clerk ID:', req.clerkId);
+                
+                // Let's check if there are any users at all in the database
+                const { data: allUsers, error: allUsersError } = await supabase
+                    .from('app_user')
+                    .select('id, username, email, firebase_uid')
+                    .limit(5);
+                
+                console.log('Sample users in database:', {
+                    error: allUsersError,
+                    data: allUsers
+                });
+                
+                return { success: false, error: `User not found for Clerk ID: ${req.clerkId}` }
             }
 
             const userId = userData[0].user_id
+            console.log('Found user UUID:', userId);
+            console.log('User details:', userData[0]);
 
             // Now create session with the actual user UUID
             const { data, error } = await supabase.rpc('create_session', {
@@ -116,16 +146,28 @@ export const createSession = api(
                 p_session_name: req.sessionName ?? 'New Session'
             })
 
+            console.log('Session creation result:', {
+                error: error,
+                data: data,
+                dataLength: data?.length
+            });
+
             if (error) {
-                return { success: false, error: error.message }
+                console.error('Session creation error:', error);
+                return { success: false, error: `Session creation error: ${error.message}` }
             }
 
             if (!data || data.length === 0) {
-                return { success: false, error: 'Failed to create session' }
+                console.error('No session data returned');
+                return { success: false, error: 'Failed to create session - no data returned' }
             }
+
+            console.log('Session created successfully:', data[0]);
+            console.log('=== END DEBUG ===');
 
             return { success: true, session: data[0] as ActivitySession }
         } catch (error) {
+            console.error('Unexpected error in createSession:', error);
             return {
                 success: false,
                 error: error instanceof Error ? error.message : 'Unknown error occurred'
