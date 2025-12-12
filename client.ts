@@ -478,6 +478,13 @@ export namespace session {
         error?: string
     }
 
+    export interface JoinWithSessionCodeResponse {
+        success: boolean
+        sessionId?: string
+        session?: ActivitySession
+        error?: string
+    }
+
     export interface SessionDetails {
         session: ActivitySession
         participants: SessionParticipant[]
@@ -509,6 +516,7 @@ export namespace session {
             this.createSession = this.createSession.bind(this)
             this.getSession = this.getSession.bind(this)
             this.getUserByClerkId = this.getUserByClerkId.bind(this)
+            this.joinWithSessionCode = this.joinWithSessionCode.bind(this)
         }
 
         public async createSession(params: CreateSessionRequest): Promise<CreateSessionResponse> {
@@ -527,6 +535,12 @@ export namespace session {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/get-user-by-clerk-id/${encodeURIComponent(clerkId)}`)
             return await resp.json() as GetUserByClerkIdResponse
+        }
+
+        public async joinWithSessionCode(sessionCode: string): Promise<JoinWithSessionCodeResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/join-with-session-code/${encodeURIComponent(sessionCode)}`)
+            return await resp.json() as JoinWithSessionCodeResponse
         }
     }
 }

@@ -24,19 +24,19 @@ BEGIN
         INSERT INTO activity_list (owner_id, title, description, category, is_public)
         SELECT p_user_id, title || ' (Session Copy)', description, category, false
         FROM activity_list 
-        WHERE id = p_list_id
-        RETURNING id INTO v_list_id;
+        WHERE activity_list.id = p_list_id
+        RETURNING activity_list.id INTO v_list_id;
         
         -- Copy all items from the original list
         INSERT INTO activity_item (list_id, name, image_url, metadata)
         SELECT v_list_id, name, image_url, metadata
         FROM activity_item
-        WHERE list_id = p_list_id;
+        WHERE activity_item.list_id = p_list_id;
     ELSE
         -- Create new empty list
         INSERT INTO activity_list (owner_id, title, description, is_public)
         VALUES (p_user_id, p_session_name || ' List', 'Session list', false)
-        RETURNING id INTO v_list_id;
+        RETURNING activity_list.id INTO v_list_id;
     END IF;
     
     -- Generate unique join code
@@ -45,16 +45,29 @@ BEGIN
     -- Create session
     INSERT INTO activity_session (list_id, admin_user_id, name, join_code, mode, state)
     VALUES (v_list_id, p_user_id, p_session_name, v_join_code, 'swipe', 'pending')
-    RETURNING id INTO v_session_id;
+    RETURNING activity_session.id INTO v_session_id;
     
     -- Add creator as session admin
     INSERT INTO session_participant (session_id, user_id, role)
     VALUES (v_session_id, p_user_id, 'admin');
     
-    -- Return session details
+    -- Return session details (fixed - explicitly reference session columns)
     RETURN QUERY
-    SELECT s.id, s.list_id, s.admin_user_id, s.name, s.join_code, s.mode, s.state, s.created_at
-    FROM activity_session s
-    WHERE s.id = v_session_id;
+    SELECT 
+        activity_session.id,
+        activity_session.list_id,
+        activity_session.admin_user_id,
+        activity_session.name,
+        activity_session.join_code,
+        activity_session.mode,
+        activity_session.state,
+        activity_session.created_at
+    FROM activity_session
+    WHERE activity_session.id = v_session_id;
+    
+    RETURN;
 END;
 $$ LANGUAGE plpgsql;
+
+-- Grant permissions
+GRANT EXECUTE ON FUNCTION create_session TO anon;
