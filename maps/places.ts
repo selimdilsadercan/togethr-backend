@@ -35,7 +35,7 @@ export const search = api(
 
     const url = `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(
       query
-    )}&key=${key}`;
+    )}&key=${key}&language=tr&region=TR`;
 
     try {
       const response = await fetch(url);
