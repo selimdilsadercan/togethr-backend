@@ -32,8 +32,10 @@ const BROWSER = typeof globalThis === "object" && ("window" in globalThis);
  * Client is an API client for the togethr-backend-4gk2 Encore application.
  */
 export default class Client {
+    public readonly games: games.ServiceClient
     public readonly healthcheck: healthcheck.ServiceClient
     public readonly list: list.ServiceClient
+    public readonly maps: maps.ServiceClient
     public readonly media: media.ServiceClient
     public readonly session: session.ServiceClient
     private readonly options: ClientOptions
@@ -50,8 +52,10 @@ export default class Client {
         this.target = target
         this.options = options ?? {}
         const base = new BaseClient(this.target, this.options)
+        this.games = new games.ServiceClient(base)
         this.healthcheck = new healthcheck.ServiceClient(base)
         this.list = new list.ServiceClient(base)
+        this.maps = new maps.ServiceClient(base)
         this.media = new media.ServiceClient(base)
         this.session = new session.ServiceClient(base)
     }
@@ -82,6 +86,45 @@ export interface ClientOptions {
 
     /** Default RequestInit to be used for the client */
     requestInit?: Omit<RequestInit, "headers"> & { headers?: Record<string, string> }
+}
+
+export namespace games {
+    export interface GameResult {
+        id: number
+        name: string
+        "background_image": string
+        rating: number
+        released: string
+        metacritic?: number
+    }
+
+    export interface SearchParams {
+        query: string
+    }
+
+    export interface SearchResponse {
+        results: GameResult[]
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.search = this.search.bind(this)
+        }
+
+        public async search(params: SearchParams): Promise<SearchResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                query: params.query,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/games/search`, undefined, {query})
+            return await resp.json() as SearchResponse
+        }
+    }
 }
 
 export namespace healthcheck {
@@ -409,6 +452,50 @@ export namespace list {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/list/${encodeURIComponent(listId)}`, JSON.stringify(params))
             return await resp.json() as UpdateListResponse
+        }
+    }
+}
+
+export namespace maps {
+    export interface PlaceResult {
+        name: string
+        "formatted_address": string
+        "place_id": string
+        rating?: number
+        "user_ratings_total"?: number
+        geometry: {
+            location: {
+                lat: number
+                lng: number
+            }
+        }
+    }
+
+    export interface SearchParams {
+        query: string
+    }
+
+    export interface SearchResponse {
+        results: PlaceResult[]
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.search = this.search.bind(this)
+        }
+
+        public async search(params: SearchParams): Promise<SearchResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                query: params.query,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/maps/search`, undefined, {query})
+            return await resp.json() as SearchResponse
         }
     }
 }
