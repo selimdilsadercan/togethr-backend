@@ -28,6 +28,7 @@ export const search = api(
         throw new APIError(ErrCode.Internal, "RAWG API key is not configured");
     }
 
+    // url for rawg api
     const url = `https://api.rawg.io/api/games?key=${key}&search=${encodeURIComponent(query)}&page_size=10`;
 
     try {
