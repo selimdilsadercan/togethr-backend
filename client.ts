@@ -34,6 +34,7 @@ const BROWSER = typeof globalThis === "object" && ("window" in globalThis);
 export default class Client {
     public readonly healthcheck: healthcheck.ServiceClient
     public readonly list: list.ServiceClient
+    public readonly maps: maps.ServiceClient
     public readonly media: media.ServiceClient
     private readonly options: ClientOptions
     private readonly target: string
@@ -51,6 +52,7 @@ export default class Client {
         const base = new BaseClient(this.target, this.options)
         this.healthcheck = new healthcheck.ServiceClient(base)
         this.list = new list.ServiceClient(base)
+        this.maps = new maps.ServiceClient(base)
         this.media = new media.ServiceClient(base)
     }
 
@@ -407,6 +409,50 @@ export namespace list {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/list/${encodeURIComponent(listId)}`, JSON.stringify(params))
             return await resp.json() as UpdateListResponse
+        }
+    }
+}
+
+export namespace maps {
+    export interface PlaceResult {
+        name: string
+        "formatted_address": string
+        "place_id": string
+        rating?: number
+        "user_ratings_total"?: number
+        geometry: {
+            location: {
+                lat: number
+                lng: number
+            }
+        }
+    }
+
+    export interface SearchParams {
+        query: string
+    }
+
+    export interface SearchResponse {
+        results: PlaceResult[]
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.search = this.search.bind(this)
+        }
+
+        public async search(params: SearchParams): Promise<SearchResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                query: params.query,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/maps/search`, undefined, {query})
+            return await resp.json() as SearchResponse
         }
     }
 }
