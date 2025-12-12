@@ -35,6 +35,7 @@ export default class Client {
     public readonly healthcheck: healthcheck.ServiceClient
     public readonly list: list.ServiceClient
     public readonly media: media.ServiceClient
+    public readonly session: session.ServiceClient
     private readonly options: ClientOptions
     private readonly target: string
 
@@ -52,6 +53,7 @@ export default class Client {
         this.healthcheck = new healthcheck.ServiceClient(base)
         this.list = new list.ServiceClient(base)
         this.media = new media.ServiceClient(base)
+        this.session = new session.ServiceClient(base)
     }
 
     /**
@@ -435,6 +437,74 @@ export namespace media {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/upload-card-image`, JSON.stringify(params))
             return await resp.json() as UploadCardImageResponse
+        }
+    }
+}
+
+export namespace session {
+    export interface ActivitySession {
+        id: string
+        "list_id": string
+        "admin_user_id": string
+        name: string
+        "join_code": string
+        mode: string
+        state: string
+        "created_at": string
+        "updated_at"?: string
+    }
+
+    export interface CreateSessionRequest {
+        userId: string
+        listId?: string
+        sessionName?: string
+    }
+
+    export interface CreateSessionResponse {
+        success: boolean
+        session?: ActivitySession
+        error?: string
+    }
+
+    export interface GetSessionResponse {
+        success: boolean
+        data?: SessionDetails
+        error?: string
+    }
+
+    export interface SessionDetails {
+        session: ActivitySession
+        participants: SessionParticipant[]
+    }
+
+    export interface SessionParticipant {
+        id: string
+        "user_id": string
+        username: string
+        email: string
+        role: string
+        "joined_at": string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.createSession = this.createSession.bind(this)
+            this.getSession = this.getSession.bind(this)
+        }
+
+        public async createSession(params: CreateSessionRequest): Promise<CreateSessionResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/create-session`, JSON.stringify(params))
+            return await resp.json() as CreateSessionResponse
+        }
+
+        public async getSession(sessionId: string): Promise<GetSessionResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/get-session/${encodeURIComponent(sessionId)}`)
+            return await resp.json() as GetSessionResponse
         }
     }
 }
