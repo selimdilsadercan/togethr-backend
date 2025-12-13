@@ -1,9 +1,7 @@
-CREATE TABLE app_user (
+CREATE TABLE "user" (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    firebase_uid    TEXT UNIQUE,        -- Authentication mekanizması için
+    clerk_id    TEXT UNIQUE,        -- Authentication mekanizması için
     username        TEXT NOT NULL UNIQUE,
-    email           TEXT NOT NULL UNIQUE,
-    password_hash   TEXT,               -- RegisterUser use case'i için gerekli
     role            TEXT NOT NULL DEFAULT 'regular'
                      CHECK (role IN ('regular', 'publisher', 'system_admin')),
     status          TEXT NOT NULL DEFAULT 'active'
@@ -12,13 +10,13 @@ CREATE TABLE app_user (
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_app_user_role ON app_user(role);
-CREATE INDEX idx_app_user_status ON app_user(status);
+CREATE INDEX idx_user_role ON "user"(role);
+CREATE INDEX idx_user_status ON "user"(status);
 
 -- ACTIVITY LISTS & ITEMS
 CREATE TABLE activity_list (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),  -- list_id
-    owner_id        UUID NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    owner_id        UUID NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
     title           TEXT NOT NULL,
     description     TEXT,
     category        TEXT,
@@ -47,7 +45,7 @@ CREATE INDEX idx_activity_item_list ON activity_item(list_id);
 -- Kullanıcıların favori listeleri 
 CREATE TABLE favorite_list (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id         UUID NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    user_id         UUID NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
     list_id         UUID NOT NULL REFERENCES activity_list(id) ON DELETE CASCADE,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (user_id, list_id)
@@ -58,8 +56,8 @@ CREATE INDEX idx_favorite_list_user ON favorite_list(user_id);
 -- Profile ekranındaki Friends Count için
 CREATE TABLE user_friendship (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id         UUID NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
-    friend_id       UUID NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    user_id         UUID NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    friend_id       UUID NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (user_id, friend_id)
 );
@@ -71,7 +69,7 @@ CREATE INDEX idx_user_friendship_user ON user_friendship(user_id);
 CREATE TABLE activity_session (
     id            UUID PRIMARY KEY DEFAULT gen_random_uuid(), -- session_id
     list_id       UUID NOT NULL REFERENCES activity_list(id) ON DELETE CASCADE,
-    admin_user_id UUID NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    admin_user_id UUID NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
     name          TEXT NOT NULL,
     join_code     VARCHAR(12) NOT NULL UNIQUE,
     mode          TEXT NOT NULL
@@ -94,7 +92,7 @@ CREATE INDEX idx_activity_session_state
 CREATE TABLE session_participant (
     id         UUID PRIMARY KEY DEFAULT gen_random_uuid(), -- participant_id
     session_id UUID NOT NULL REFERENCES activity_session(id) ON DELETE CASCADE,
-    user_id    UUID NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    user_id    UUID NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
     role       TEXT NOT NULL
                CHECK (role IN ('admin', 'participant')),   -- enum role
     joined_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -112,8 +110,8 @@ CREATE INDEX idx_session_participant_session
 CREATE TABLE session_invitation (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     session_id      UUID NOT NULL REFERENCES activity_session(id) ON DELETE CASCADE,
-    inviter_id      UUID NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
-    invitee_id      UUID NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    inviter_id      UUID NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    invitee_id      UUID NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
     status          TEXT NOT NULL DEFAULT 'pending'
                     CHECK (status IN ('pending', 'accepted', 'declined', 'expired')),
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -147,7 +145,7 @@ CREATE INDEX idx_matchup_session_round
 CREATE TABLE vote (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     session_id      UUID NOT NULL REFERENCES activity_session(id) ON DELETE CASCADE,
-    user_id         UUID NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    user_id         UUID NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
     matchup_id      UUID REFERENCES matchup(id) ON DELETE CASCADE,
     item_id         UUID NOT NULL REFERENCES activity_item(id) ON DELETE CASCADE,
     vote_value      SMALLINT NOT NULL,         -- örn. 1 = seçildi / beğenildi, -1 = dislike
@@ -171,7 +169,7 @@ CREATE UNIQUE INDEX idx_vote_unique_bracket
 CREATE TABLE list_report (
     report_id   UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     list_id     UUID NOT NULL REFERENCES activity_list(id) ON DELETE CASCADE,
-    reporter_id UUID NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    reporter_id UUID NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
     reason      TEXT NOT NULL,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -181,7 +179,7 @@ CREATE INDEX idx_list_report_reporter ON list_report(reporter_id);
 
 CREATE TABLE audit_log (
     log_id     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    actor_id   UUID NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    actor_id   UUID NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
     action     TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -192,7 +190,7 @@ CREATE INDEX idx_audit_log_actor ON audit_log(actor_id);
 -- Örn. "session daveti", "session sonucu", "list rapor sonucu" bildirimi
 CREATE TABLE notification (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id         UUID NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    user_id         UUID NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
     notif_type      TEXT NOT NULL CHECK (notif_type IN (
                                         'session_invitation',
                                         'session_result',
