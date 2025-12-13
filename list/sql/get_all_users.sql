@@ -18,7 +18,7 @@ BEGIN
     ) INTO v_result
     FROM (
         SELECT 
-            u.id,
+            u.id as user_id,
             u.username,
             u.email,
             u.role,
@@ -27,7 +27,7 @@ BEGIN
             u.updated_at,
             (SELECT COUNT(*) FROM activity_list WHERE owner_id = u.id) as lists_count,
             (SELECT COUNT(*) FROM user_friendship WHERE user_id = u.id) as friends_count
-        FROM app_user u
+        FROM "user" u
         ORDER BY u.created_at DESC
         LIMIT p_limit
         OFFSET p_offset
