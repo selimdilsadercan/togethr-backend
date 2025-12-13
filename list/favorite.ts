@@ -3,6 +3,20 @@ import { supabase } from "../supabase"
 import { ActivityList } from "./list"
 
 // =====================================================
+// HELPER FUNCTIONS
+// =====================================================
+
+async function validateUser(clerkId: string): Promise<{ success: boolean; userId?: string; error?: string }> {
+    const { data, error } = await supabase.rpc('get_user_by_clerk_id', {
+        p_clerk_id: clerkId
+    })
+    if (error || !data || data.length === 0) {
+        return { success: false, error: 'User not found' }
+    }
+    return { success: true, userId: data[0].user_id }
+}
+
+// =====================================================
 // EXTENDED TYPE FOR FAVORITES
 // =====================================================
 
@@ -15,7 +29,7 @@ export interface FavoriteList extends ActivityList {
 // =====================================================
 
 export interface ToggleFavoriteRequest {
-    userId: string
+    clerkId: string
     listId: string
 }
 
@@ -27,7 +41,7 @@ export interface ToggleFavoriteResponse {
 }
 
 export interface GetFavoritesRequest {
-    userId: string
+    clerkId: string
 }
 
 export interface GetFavoritesResponse {
@@ -47,8 +61,14 @@ export const toggleFavorite = api(
     { method: "POST", path: "/list/:listId/favorite", expose: true },
     async (req: ToggleFavoriteRequest): Promise<ToggleFavoriteResponse> => {
         try {
+            // Validate user
+            const userValidation = await validateUser(req.clerkId)
+            if (!userValidation.success) {
+                return { success: false, error: userValidation.error }
+            }
+
             const { data, error } = await supabase.rpc('toggle_favorite', {
-                p_user_id: req.userId,
+                p_user_id: userValidation.userId,
                 p_list_id: req.listId
             })
 
@@ -75,11 +95,17 @@ export const toggleFavorite = api(
  * Get user's favorite lists
  */
 export const getFavorites = api(
-    { method: "GET", path: "/list/favorites/:userId", expose: true },
+    { method: "GET", path: "/list/favorites", expose: true },
     async (req: GetFavoritesRequest): Promise<GetFavoritesResponse> => {
         try {
+            // Validate user
+            const userValidation = await validateUser(req.clerkId)
+            if (!userValidation.success) {
+                return { success: false, error: userValidation.error }
+            }
+
             const { data, error } = await supabase.rpc('get_favorite_lists', {
-                p_user_id: req.userId
+                p_user_id: userValidation.userId
             })
 
             if (error) {

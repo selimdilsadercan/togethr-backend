@@ -2,6 +2,33 @@ import { api } from "encore.dev/api"
 import { supabase } from "../supabase"
 
 // =====================================================
+// HELPER FUNCTIONS
+// =====================================================
+
+async function validateUser(clerkId: string): Promise<{ success: boolean; userId?: string; error?: string }> {
+    const { data, error } = await supabase.rpc('get_user_by_clerk_id', {
+        p_clerk_id: clerkId
+    })
+    if (error || !data || data.length === 0) {
+        return { success: false, error: 'User not found' }
+    }
+    return { success: true, userId: data[0].user_id }
+}
+
+async function validateListOwnership(userId: string, listId: string): Promise<{ success: boolean; list?: any; error?: string }> {
+    const { data, error } = await supabase.rpc('get_list', {
+        p_list_id: listId
+    })
+    if (error || !data) {
+        return { success: false, error: 'List not found' }
+    }
+    if (data.owner_id !== userId) {
+        return { success: false, error: 'Unauthorized: Not the list owner' }
+    }
+    return { success: true, list: data }
+}
+
+// =====================================================
 // TYPE DEFINITIONS
 // =====================================================
 
@@ -45,7 +72,7 @@ export interface ActivityItem {
 // =====================================================
 
 export interface CreateListRequest {
-    ownerId: string
+    clerkId: string
     title: string
     description?: string
     category?: string
@@ -59,6 +86,7 @@ export interface CreateListResponse {
 }
 
 export interface GetListRequest {
+    clerkId: string
     listId: string
 }
 
@@ -69,7 +97,7 @@ export interface GetListResponse {
 }
 
 export interface GetUserListsRequest {
-    userId: string
+    clerkId: string
 }
 
 export interface GetUserListsResponse {
@@ -104,6 +132,7 @@ export interface GetAllListsResponse {
 }
 
 export interface UpdateListRequest {
+    clerkId: string
     listId: string
     title?: string
     description?: string
@@ -118,6 +147,7 @@ export interface UpdateListResponse {
 }
 
 export interface DeleteListRequest {
+    clerkId: string
     listId: string
 }
 
@@ -137,8 +167,14 @@ export const createList = api(
     { method: "POST", path: "/list", expose: true },
     async (req: CreateListRequest): Promise<CreateListResponse> => {
         try {
+            // Validate user
+            const userValidation = await validateUser(req.clerkId)
+            if (!userValidation.success) {
+                return { success: false, error: userValidation.error }
+            }
+
             const { data, error } = await supabase.rpc('create_list', {
-                p_owner_id: req.ownerId,
+                p_owner_id: userValidation.userId,
                 p_title: req.title,
                 p_description: req.description ?? null,
                 p_category: req.category ?? null,
@@ -166,6 +202,12 @@ export const getList = api(
     { method: "GET", path: "/list/:listId", expose: true },
     async (req: GetListRequest): Promise<GetListResponse> => {
         try {
+            // Validate user
+            const userValidation = await validateUser(req.clerkId)
+            if (!userValidation.success) {
+                return { success: false, error: userValidation.error }
+            }
+
             const { data, error } = await supabase.rpc('get_list', {
                 p_list_id: req.listId
             })
@@ -176,6 +218,11 @@ export const getList = api(
 
             if (!data) {
                 return { success: false, error: 'List not found' }
+            }
+
+            // Check if user owns list or list is public
+            if (data.owner_id !== userValidation.userId && !data.is_public) {
+                return { success: false, error: 'Unauthorized: Cannot access this list' }
             }
 
             return { success: true, list: data as ActivityListWithItems }
@@ -189,14 +236,20 @@ export const getList = api(
 )
 
 /**
- * Get all lists for a specific user
+ * Get all lists for the authenticated user
  */
 export const getUserLists = api(
-    { method: "GET", path: "/list/user/:userId", expose: true },
+    { method: "GET", path: "/list/user", expose: true },
     async (req: GetUserListsRequest): Promise<GetUserListsResponse> => {
         try {
+            // Validate user
+            const userValidation = await validateUser(req.clerkId)
+            if (!userValidation.success) {
+                return { success: false, error: userValidation.error }
+            }
+
             const { data, error } = await supabase.rpc('get_user_lists', {
-                p_user_id: req.userId
+                p_user_id: userValidation.userId
             })
 
             if (error) {
@@ -295,6 +348,18 @@ export const updateList = api(
     { method: "PUT", path: "/list/:listId", expose: true },
     async (req: UpdateListRequest): Promise<UpdateListResponse> => {
         try {
+            // Validate user
+            const userValidation = await validateUser(req.clerkId)
+            if (!userValidation.success) {
+                return { success: false, error: userValidation.error }
+            }
+
+            // Validate ownership
+            const ownershipValidation = await validateListOwnership(userValidation.userId!, req.listId)
+            if (!ownershipValidation.success) {
+                return { success: false, error: ownershipValidation.error }
+            }
+
             const { data, error } = await supabase.rpc('update_list', {
                 p_list_id: req.listId,
                 p_title: req.title ?? null,
@@ -328,6 +393,18 @@ export const deleteList = api(
     { method: "DELETE", path: "/list/:listId", expose: true },
     async (req: DeleteListRequest): Promise<DeleteListResponse> => {
         try {
+            // Validate user
+            const userValidation = await validateUser(req.clerkId)
+            if (!userValidation.success) {
+                return { success: false, error: userValidation.error }
+            }
+
+            // Validate ownership
+            const ownershipValidation = await validateListOwnership(userValidation.userId!, req.listId)
+            if (!ownershipValidation.success) {
+                return { success: false, error: ownershipValidation.error }
+            }
+
             const { data, error } = await supabase.rpc('delete_list', {
                 p_list_id: req.listId
             })
