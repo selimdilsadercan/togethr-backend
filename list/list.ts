@@ -305,11 +305,11 @@ export const getAllLists = api(
                 p_clerk_id: req.clerkId
             })
 
-            if (userError || !userData) {
+            if (userError || !userData || userData.length === 0) {
                 return { success: false, error: 'User not found' }
             }
 
-            const user = userData as User
+            const user = userData[0] as User
 
             // Check if user is admin
             const { data: isAdmin, error: adminError } = await supabase.rpc('is_user_admin', {
