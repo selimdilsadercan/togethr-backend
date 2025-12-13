@@ -68,6 +68,24 @@ export interface GetUserByClerkIdResponse {
     error?: string
 }
 
+export interface GetAllUsersRequest {
+    clerkId: string
+    limit?: number
+    offset?: number
+}
+
+export interface UserWithStats extends User {
+    updated_at: string
+    lists_count: number
+    friends_count: number
+}
+
+export interface GetAllUsersResponse {
+    success: boolean
+    users?: UserWithStats[]
+    error?: string
+}
+
 export interface JoinWithSessionCodeRequest {
     sessionCode: string
 }
@@ -96,6 +114,50 @@ export const getUserByClerkId = api(
             }
 
             return { success: true, user: data[0] as User }
+        } catch (error) {
+            return {
+                success: false,
+                error: error instanceof Error ? error.message : 'Unknown error occurred'
+            }
+        }
+    }
+)
+
+export const getAllUsers = api(
+    { method: "GET", path: "/admin/users/:clerkId", expose: true },
+    async (req: GetAllUsersRequest): Promise<GetAllUsersResponse> => {
+        try {
+            // Get user from Clerk ID
+            const { data: userData, error: userError } = await supabase.rpc('get_user_by_clerk_id', {
+                p_clerk_id: req.clerkId
+            })
+
+            if (userError || !userData || userData.length === 0) {
+                return { success: false, error: 'User not found' }
+            }
+
+            const user = userData[0] as User
+
+            // Check if user is admin
+            const { data: isAdmin, error: adminError } = await supabase.rpc('is_user_admin', {
+                p_user_id: user.user_id
+            })
+
+            if (adminError || !isAdmin) {
+                return { success: false, error: 'Unauthorized: Admin access required' }
+            }
+
+            // Get all users with stats
+            const { data, error } = await supabase.rpc('get_all_users', {
+                p_limit: req.limit ?? 20,
+                p_offset: req.offset ?? 0
+            })
+
+            if (error) {
+                return { success: false, error: error.message }
+            }
+
+            return { success: true, users: (data as UserWithStats[]) ?? [] }
         } catch (error) {
             return {
                 success: false,
