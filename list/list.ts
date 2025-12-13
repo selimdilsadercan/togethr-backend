@@ -17,6 +17,15 @@ export interface ActivityList {
     item_count?: number
 }
 
+export interface User {
+    user_id: string
+    username: string
+    email: string
+    role: string
+    status: string
+    created_at: string
+}
+
 export interface ActivityListWithItems extends ActivityList {
     items: ActivityItem[]
 }
@@ -76,6 +85,19 @@ export interface GetPublicListsRequest {
 }
 
 export interface GetPublicListsResponse {
+    success: boolean
+    lists?: ActivityList[]
+    error?: string
+}
+
+export interface GetAllListsRequest {
+    clerkId: string
+    limit?: number
+    offset?: number
+    category?: string
+}
+
+export interface GetAllListsResponse {
     success: boolean
     lists?: ActivityList[]
     error?: string
@@ -199,6 +221,54 @@ export const getPublicLists = api(
     async (req: GetPublicListsRequest): Promise<GetPublicListsResponse> => {
         try {
             const { data, error } = await supabase.rpc('get_public_lists', {
+                p_limit: req.limit ?? 20,
+                p_offset: req.offset ?? 0,
+                p_category: req.category ?? null
+            })
+
+            if (error) {
+                return { success: false, error: error.message }
+            }
+
+            return { success: true, lists: (data as ActivityList[]) ?? [] }
+        } catch (error) {
+            return {
+                success: false,
+                error: error instanceof Error ? error.message : 'Unknown error occurred'
+            }
+        }
+    }
+)
+
+/**
+ * Get all lists (admin only) with optional filtering and pagination
+ */
+export const getAllLists = api(
+    { method: "GET", path: "/list/admin/all/:clerkId", expose: true },
+    async (req: GetAllListsRequest): Promise<GetAllListsResponse> => {
+        try {
+            // Get user from Clerk ID
+            const { data: userData, error: userError } = await supabase.rpc('get_user_by_clerk_id', {
+                p_clerk_id: req.clerkId
+            })
+
+            if (userError || !userData) {
+                return { success: false, error: 'User not found' }
+            }
+
+            const user = userData as User
+
+            // Check if user is admin
+            const { data: isAdmin, error: adminError } = await supabase.rpc('is_user_admin', {
+                p_user_id: user.user_id
+            })
+
+            if (adminError || !isAdmin) {
+                return { success: false, error: 'Unauthorized: Admin access required' }
+            }
+
+            // Get all lists
+            const { data, error } = await supabase.rpc('get_all_lists', {
                 p_limit: req.limit ?? 20,
                 p_offset: req.offset ?? 0,
                 p_category: req.category ?? null
