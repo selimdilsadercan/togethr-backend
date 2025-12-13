@@ -49,6 +49,7 @@ export interface CreateSessionResponse {
 }
 
 export interface GetSessionRequest {
+    clerkId: string
     sessionId: string
 }
 
@@ -87,6 +88,7 @@ export interface GetAllUsersResponse {
 }
 
 export interface JoinWithSessionCodeRequest {
+    clerkId: string
     sessionCode: string
 }
 
@@ -250,9 +252,18 @@ export const createSession = api(
 )
 
 export const joinWithSessionCode = api(
-    { method: "GET", path: "/join-with-session-code/:sessionCode", expose: true },
+    { method: "POST", path: "/join-with-session-code/:sessionCode", expose: true },
     async (req: JoinWithSessionCodeRequest): Promise<JoinWithSessionCodeResponse> => {
         try {
+            // Validate user
+            const { data: userData, error: userError } = await supabase.rpc('get_user_by_clerk_id', {
+                p_clerk_id: req.clerkId
+            })
+
+            if (userError || !userData || userData.length === 0) {
+                return { success: false, error: 'User not found' }
+            }
+
             const { data, error } = await supabase.rpc('get_session_by_code', {
                 p_join_code: req.sessionCode
             })
@@ -293,6 +304,15 @@ export const getSession = api(
     { method: "GET", path: "/get-session/:sessionId", expose: true },
     async (req: GetSessionRequest): Promise<GetSessionResponse> => {
         try {
+            // Validate user
+            const { data: userData, error: userError } = await supabase.rpc('get_user_by_clerk_id', {
+                p_clerk_id: req.clerkId
+            })
+
+            if (userError || !userData || userData.length === 0) {
+                return { success: false, error: 'User not found' }
+            }
+
             const { data, error } = await supabase.rpc('get_session', {
                 p_session_id: req.sessionId
             })
@@ -304,6 +324,9 @@ export const getSession = api(
             if (!data) {
                 return { success: false, error: 'Session not found' }
             }
+
+            // Optionally: Check if user is a participant in the session
+            // For now, any authenticated user can view session details
 
             return { success: true, data: data as SessionDetails }
         } catch (error) {
