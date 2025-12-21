@@ -96,7 +96,7 @@ export interface ClientOptions {
 
 export namespace feedback {
     export interface CreateFeedbackRequest {
-        clerkId: string
+        userId: string
         type: string
         message: string
         metadata?: string
@@ -109,7 +109,7 @@ export namespace feedback {
     }
 
     export interface DeleteFeedbackRequest {
-        clerkId: string
+        userId: string
     }
 
     export interface DeleteFeedbackResponse {
@@ -172,7 +172,7 @@ export namespace feedback {
         public async deleteFeedback(feedbackId: string, params: DeleteFeedbackRequest): Promise<DeleteFeedbackResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                clerkId: params.clerkId,
+                userId: params.userId,
             })
 
             // Now make the actual call to the API
@@ -183,7 +183,7 @@ export namespace feedback {
         /**
          * Get all feedbacks (admin only)
          */
-        public async getAllFeedbacks(clerkId: string, params: GetAllFeedbacksRequest): Promise<GetAllFeedbacksResponse> {
+        public async getAllFeedbacks(userId: string, params: GetAllFeedbacksRequest): Promise<GetAllFeedbacksResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 limit:  params.limit === undefined ? undefined : String(params.limit),
@@ -192,7 +192,7 @@ export namespace feedback {
             })
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/feedback/admin/all/${encodeURIComponent(clerkId)}`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/feedback/admin/all/${encodeURIComponent(userId)}`, undefined, {query})
             return await resp.json() as GetAllFeedbacksResponse
         }
 
@@ -248,7 +248,7 @@ export namespace games {
 
 export namespace identity {
     export interface ChangeUserRoleRequest {
-        adminClerkId: string
+        adminUserId: string
         newRole: "regular" | "publisher" | "system_admin"
     }
 
@@ -259,7 +259,7 @@ export namespace identity {
     }
 
     export interface ChangeUserStatusRequest {
-        adminClerkId: string
+        adminUserId: string
         newStatus: "active" | "banned" | "deactivated"
     }
 
@@ -281,10 +281,6 @@ export namespace identity {
         error?: string
     }
 
-    export interface DeleteUserRequest {
-        clerkId: string
-    }
-
     export interface DeleteUserResponse {
         success: boolean
         error?: string
@@ -297,7 +293,6 @@ export namespace identity {
     }
 
     export interface UpdateUserRequest {
-        clerkId: string
         username?: string
     }
 
@@ -308,7 +303,7 @@ export namespace identity {
     }
 
     export interface User {
-        "user_id": string
+        id: string
         "clerk_id": string
         username: string
         role: "regular" | "publisher" | "system_admin"
@@ -360,16 +355,11 @@ export namespace identity {
         }
 
         /**
-         * Delete user (self-delete or admin)
+         * Delete user
          */
-        public async deleteUser(params: DeleteUserRequest): Promise<DeleteUserResponse> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                clerkId: params.clerkId,
-            })
-
+        public async deleteUser(userId: string): Promise<DeleteUserResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/identity/user`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/identity/user/${encodeURIComponent(userId)}`)
             return await resp.json() as DeleteUserResponse
         }
 
@@ -403,9 +393,9 @@ export namespace identity {
         /**
          * Update user profile
          */
-        public async updateUser(params: UpdateUserRequest): Promise<UpdateUserResponse> {
+        public async updateUser(userId: string, params: UpdateUserRequest): Promise<UpdateUserResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/identity/user`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("PUT", `/identity/user/${encodeURIComponent(userId)}`, JSON.stringify(params))
             return await resp.json() as UpdateUserResponse
         }
     }
@@ -448,7 +438,7 @@ export namespace list {
     }
 
     export interface AddItemRequest {
-        clerkId: string
+        userId: string
         name: string
         imageUrl?: string
         metadata?: string
@@ -461,7 +451,7 @@ export namespace list {
     }
 
     export interface CreateListRequest {
-        clerkId: string
+        ownerId: string
         title: string
         description?: string
         category?: string
@@ -475,7 +465,7 @@ export namespace list {
     }
 
     export interface DeleteItemRequest {
-        clerkId: string
+        userId: string
     }
 
     export interface DeleteItemResponse {
@@ -484,7 +474,7 @@ export namespace list {
     }
 
     export interface DeleteListRequest {
-        clerkId: string
+        userId: string
     }
 
     export interface DeleteListResponse {
@@ -517,18 +507,10 @@ export namespace list {
         error?: string
     }
 
-    export interface GetFavoritesRequest {
-        clerkId: string
-    }
-
     export interface GetFavoritesResponse {
         success: boolean
         lists?: FavoriteList[]
         error?: string
-    }
-
-    export interface GetItemsRequest {
-        clerkId: string
     }
 
     export interface GetItemsResponse {
@@ -553,10 +535,6 @@ export namespace list {
         error?: string
     }
 
-    export interface GetUserListsRequest {
-        clerkId: string
-    }
-
     export interface GetUserListsResponse {
         success: boolean
         lists?: ActivityList[]
@@ -564,7 +542,7 @@ export namespace list {
     }
 
     export interface ToggleFavoriteRequest {
-        clerkId: string
+        userId: string
     }
 
     export interface ToggleFavoriteResponse {
@@ -575,7 +553,7 @@ export namespace list {
     }
 
     export interface UpdateItemRequest {
-        clerkId: string
+        userId: string
         name?: string
         imageUrl?: string
         metadata?: string
@@ -588,7 +566,7 @@ export namespace list {
     }
 
     export interface UpdateListRequest {
-        clerkId: string
+        userId: string
         title?: string
         description?: string
         category?: string
@@ -645,7 +623,7 @@ export namespace list {
         public async deleteItem(itemId: string, params: DeleteItemRequest): Promise<DeleteItemResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                clerkId: params.clerkId,
+                userId: params.userId,
             })
 
             // Now make the actual call to the API
@@ -659,7 +637,7 @@ export namespace list {
         public async deleteList(listId: string, params: DeleteListRequest): Promise<DeleteListResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                clerkId: params.clerkId,
+                userId: params.userId,
             })
 
             // Now make the actual call to the API
@@ -670,7 +648,7 @@ export namespace list {
         /**
          * Get all lists (admin only) with optional filtering and pagination
          */
-        public async getAllLists(clerkId: string, params: GetAllListsRequest): Promise<GetAllListsResponse> {
+        public async getAllLists(userId: string, params: GetAllListsRequest): Promise<GetAllListsResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 category: params.category,
@@ -679,35 +657,25 @@ export namespace list {
             })
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/list/admin/all/${encodeURIComponent(clerkId)}`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/list/admin/all/${encodeURIComponent(userId)}`, undefined, {query})
             return await resp.json() as GetAllListsResponse
         }
 
         /**
          * Get user's favorite lists
          */
-        public async getFavorites(params: GetFavoritesRequest): Promise<GetFavoritesResponse> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                clerkId: params.clerkId,
-            })
-
+        public async getFavorites(userId: string): Promise<GetFavoritesResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/list/favorites`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/list/favorites/${encodeURIComponent(userId)}`)
             return await resp.json() as GetFavoritesResponse
         }
 
         /**
          * Get all items in a list
          */
-        public async getItems(listId: string, params: GetItemsRequest): Promise<GetItemsResponse> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                clerkId: params.clerkId,
-            })
-
+        public async getItems(listId: string): Promise<GetItemsResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/list/${encodeURIComponent(listId)}/items`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/list/${encodeURIComponent(listId)}/items`)
             return await resp.json() as GetItemsResponse
         }
 
@@ -721,7 +689,7 @@ export namespace list {
         }
 
         /**
-         * Get public lists with optional filtering and pagination
+         * Get public lists with optional filtering
          */
         public async getPublicLists(params: GetPublicListsRequest): Promise<GetPublicListsResponse> {
             // Convert our params into the objects we need for the request
@@ -735,16 +703,11 @@ export namespace list {
         }
 
         /**
-         * Get all lists for the authenticated user
+         * Get all lists for the user
          */
-        public async getUserLists(params: GetUserListsRequest): Promise<GetUserListsResponse> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                clerkId: params.clerkId,
-            })
-
+        public async getUserLists(userId: string): Promise<GetUserListsResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/list/user`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/list/user/${encodeURIComponent(userId)}`)
             return await resp.json() as GetUserListsResponse
         }
 
@@ -823,7 +786,6 @@ export namespace maps {
 
 export namespace media {
     export interface UploadCardImageRequest {
-        clerkId: string
         cardId: string
         imageBase64: string
     }
@@ -952,7 +914,7 @@ export namespace session {
     }
 
     export interface CreateSessionRequest {
-        clerkId: string
+        userId: string
         listId?: string
         sessionName?: string
     }
@@ -974,24 +936,14 @@ export namespace session {
         error?: string
     }
 
-    export interface GetSessionRequest {
-        clerkId: string
-    }
-
     export interface GetSessionResponse {
         success: boolean
         data?: SessionDetails
         error?: string
     }
 
-    export interface GetUserByClerkIdResponse {
-        success: boolean
-        user?: User
-        error?: string
-    }
-
     export interface JoinWithSessionCodeRequest {
-        clerkId: string
+        userId: string
     }
 
     export interface JoinWithSessionCodeResponse {
@@ -1015,20 +967,11 @@ export namespace session {
         "joined_at": string
     }
 
-    export interface User {
-        "user_id": string
-        username: string
-        email: string
-        role: string
-        status: string
-        "created_at": string
-    }
-
     export interface UserWithStats {
         "updated_at": string
         "lists_count": number
         "friends_count": number
-        "user_id": string
+        id: string
         username: string
         email: string
         role: string
@@ -1044,7 +987,6 @@ export namespace session {
             this.createSession = this.createSession.bind(this)
             this.getAllUsers = this.getAllUsers.bind(this)
             this.getSession = this.getSession.bind(this)
-            this.getUserByClerkId = this.getUserByClerkId.bind(this)
             this.joinWithSessionCode = this.joinWithSessionCode.bind(this)
         }
 
@@ -1054,7 +996,7 @@ export namespace session {
             return await resp.json() as CreateSessionResponse
         }
 
-        public async getAllUsers(clerkId: string, params: GetAllUsersRequest): Promise<GetAllUsersResponse> {
+        public async getAllUsers(userId: string, params: GetAllUsersRequest): Promise<GetAllUsersResponse> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 limit:  params.limit === undefined ? undefined : String(params.limit),
@@ -1062,25 +1004,14 @@ export namespace session {
             })
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/admin/users/${encodeURIComponent(clerkId)}`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/admin/users/${encodeURIComponent(userId)}`, undefined, {query})
             return await resp.json() as GetAllUsersResponse
         }
 
-        public async getSession(sessionId: string, params: GetSessionRequest): Promise<GetSessionResponse> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                clerkId: params.clerkId,
-            })
-
+        public async getSession(sessionId: string): Promise<GetSessionResponse> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/get-session/${encodeURIComponent(sessionId)}`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/get-session/${encodeURIComponent(sessionId)}`)
             return await resp.json() as GetSessionResponse
-        }
-
-        public async getUserByClerkId(clerkId: string): Promise<GetUserByClerkIdResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/get-user-by-clerk-id/${encodeURIComponent(clerkId)}`)
-            return await resp.json() as GetUserByClerkIdResponse
         }
 
         public async joinWithSessionCode(sessionCode: string, params: JoinWithSessionCodeRequest): Promise<JoinWithSessionCodeResponse> {

@@ -11,6 +11,8 @@ export interface User {
     username: string
     role: 'regular' | 'publisher' | 'system_admin'
     status: 'active' | 'banned' | 'deactivated'
+    is_onboarding_finished: boolean
+    avatar: string | null
     created_at: string
     updated_at: string
 }
@@ -55,6 +57,8 @@ export interface GetUserResponse {
 export interface UpdateUserRequest {
     userId: string
     username?: string
+    isOnboardingFinished?: boolean
+    avatar?: string
 }
 
 export interface UpdateUserResponse {
@@ -237,7 +241,9 @@ export const updateUser = api(
         try {
             const { data, error } = await supabase.rpc('update_user', {
                 p_user_id: req.userId,
-                p_username: req.username ?? null
+                p_username: req.username ?? null,
+                p_is_onboarding_finished: req.isOnboardingFinished ?? null,
+                p_avatar: req.avatar ?? null
             })
 
             if (error) {

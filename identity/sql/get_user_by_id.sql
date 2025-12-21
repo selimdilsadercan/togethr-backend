@@ -8,6 +8,8 @@ RETURNS TABLE(
     username TEXT,
     role TEXT,
     status TEXT,
+    is_onboarding_finished BOOLEAN,
+    avatar TEXT,
     created_at TIMESTAMPTZ,
     updated_at TIMESTAMPTZ
 )
@@ -22,6 +24,8 @@ BEGIN
         u.username,
         u.role,
         u.status,
+        u.is_onboarding_finished,
+        u.avatar,
         u.created_at,
         u.updated_at
     FROM "user" u

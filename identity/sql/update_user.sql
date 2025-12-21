@@ -1,9 +1,11 @@
 -- UPDATE USER - Kullanıcı bilgilerini güncelleme
 -- =====================================================
-DROP FUNCTION IF EXISTS update_user(UUID, TEXT);
+DROP FUNCTION IF EXISTS update_user(UUID, TEXT, BOOLEAN, TEXT);
 CREATE FUNCTION update_user(
     p_user_id UUID,
-    p_username TEXT DEFAULT NULL
+    p_username TEXT DEFAULT NULL,
+    p_is_onboarding_finished BOOLEAN DEFAULT NULL,
+    p_avatar TEXT DEFAULT NULL
 )
 RETURNS JSON
 LANGUAGE plpgsql
@@ -15,9 +17,11 @@ BEGIN
     UPDATE "user"
     SET 
         username = COALESCE(p_username, username),
+        is_onboarding_finished = COALESCE(p_is_onboarding_finished, is_onboarding_finished),
+        avatar = COALESCE(p_avatar, avatar),
         updated_at = NOW()
     WHERE id = p_user_id
-    RETURNING id, clerk_id, username, role, status, created_at, updated_at INTO v_user;
+    RETURNING id, clerk_id, username, role, status, is_onboarding_finished, avatar, created_at, updated_at INTO v_user;
     
     IF NOT FOUND THEN
         RETURN json_build_object('success', false, 'error', 'User not found');
@@ -30,6 +34,8 @@ BEGIN
         'username', v_user.username,
         'role', v_user.role,
         'status', v_user.status,
+        'is_onboarding_finished', v_user.is_onboarding_finished,
+        'avatar', v_user.avatar,
         'created_at', v_user.created_at,
         'updated_at', v_user.updated_at
     );

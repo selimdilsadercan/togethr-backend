@@ -15,7 +15,7 @@ DECLARE
 BEGIN
     INSERT INTO "user" (clerk_id, username, role)
     VALUES (p_clerk_id, p_username, p_role)
-    RETURNING id, clerk_id, username, role, status, created_at, updated_at INTO v_user;
+    RETURNING id, clerk_id, username, role, status, is_onboarding_finished, avatar, created_at, updated_at INTO v_user;
     
     RETURN json_build_object(
         'id', v_user.id,
@@ -23,6 +23,8 @@ BEGIN
         'username', v_user.username,
         'role', v_user.role,
         'status', v_user.status,
+        'is_onboarding_finished', v_user.is_onboarding_finished,
+        'avatar', v_user.avatar,
         'created_at', v_user.created_at,
         'updated_at', v_user.updated_at
     );
