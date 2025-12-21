@@ -1,4 +1,6 @@
-CREATE OR REPLACE FUNCTION get_session(
+DROP FUNCTION IF EXISTS get_session;
+
+CREATE FUNCTION get_session(
     p_session_id UUID
 )
 RETURNS JSON AS $$

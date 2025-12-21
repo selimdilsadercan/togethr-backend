@@ -226,3 +226,212 @@ export const getSession = api(
         }
     }
 )
+
+// =====================================================
+// START SESSION
+// =====================================================
+
+export interface StartSessionRequest {
+    sessionId: string
+    userId: string
+}
+
+export interface StartSessionResponse {
+    success: boolean
+    session?: ActivitySession
+    error?: string
+}
+
+export const startSession = api(
+    { method: "POST", path: "/start-session/:sessionId", expose: true },
+    async (req: StartSessionRequest): Promise<StartSessionResponse> => {
+        try {
+            const { data, error } = await supabase.rpc('start_session', {
+                p_session_id: req.sessionId,
+                p_user_id: req.userId
+            })
+
+            if (error) {
+                return { success: false, error: error.message }
+            }
+
+            if (!data || !data.success) {
+                return { success: false, error: data?.error || 'Failed to start session' }
+            }
+
+            return { success: true, session: data.session as ActivitySession }
+        } catch (error) {
+            return {
+                success: false,
+                error: error instanceof Error ? error.message : 'Unknown error occurred'
+            }
+        }
+    }
+)
+
+// =====================================================
+// SUBMIT VOTE
+// =====================================================
+
+export interface SubmitVoteRequest {
+    sessionId: string
+    userId: string
+    itemId: string
+    voteValue: number  // 1 = like, -1 = dislike
+}
+
+export interface Vote {
+    id: string
+    session_id: string
+    user_id: string
+    item_id: string
+    vote_value: number
+    created_at: string
+}
+
+export interface SubmitVoteResponse {
+    success: boolean
+    vote?: Vote
+    error?: string
+}
+
+export const submitVote = api(
+    { method: "POST", path: "/submit-vote/:sessionId", expose: true },
+    async (req: SubmitVoteRequest): Promise<SubmitVoteResponse> => {
+        try {
+            const { data, error } = await supabase.rpc('submit_vote', {
+                p_session_id: req.sessionId,
+                p_user_id: req.userId,
+                p_item_id: req.itemId,
+                p_vote_value: req.voteValue
+            })
+
+            if (error) {
+                return { success: false, error: error.message }
+            }
+
+            if (!data || !data.success) {
+                return { success: false, error: data?.error || 'Failed to submit vote' }
+            }
+
+            return { success: true, vote: data.vote as Vote }
+        } catch (error) {
+            return {
+                success: false,
+                error: error instanceof Error ? error.message : 'Unknown error occurred'
+            }
+        }
+    }
+)
+
+// =====================================================
+// GET SESSION VOTES
+// =====================================================
+
+export interface GetSessionVotesRequest {
+    sessionId: string
+    userId?: string  // Optional: filter by specific user
+}
+
+export interface VoteWithDetails {
+    id: string
+    user_id?: string
+    username?: string
+    item_id: string
+    item_name: string
+    item_image_url?: string
+    vote_value: number
+    created_at: string
+}
+
+export interface ItemResult {
+    item_id: string
+    item_name: string
+    item_image_url?: string
+    positive_votes: number
+    negative_votes: number
+    total_votes: number
+    score: number
+}
+
+export interface GetSessionVotesResponse {
+    success: boolean
+    total_participants?: number
+    votes?: VoteWithDetails[]
+    results?: ItemResult[]
+    error?: string
+}
+
+export const getSessionVotes = api(
+    { method: "GET", path: "/get-session-votes/:sessionId", expose: true },
+    async (req: GetSessionVotesRequest): Promise<GetSessionVotesResponse> => {
+        try {
+            const { data, error } = await supabase.rpc('get_session_votes', {
+                p_session_id: req.sessionId,
+                p_user_id: req.userId ?? null
+            })
+
+            if (error) {
+                return { success: false, error: error.message }
+            }
+
+            if (!data || !data.success) {
+                return { success: false, error: data?.error || 'Failed to get session votes' }
+            }
+
+            return {
+                success: true,
+                total_participants: data.total_participants,
+                votes: data.votes as VoteWithDetails[],
+                results: data.results as ItemResult[]
+            }
+        } catch (error) {
+            return {
+                success: false,
+                error: error instanceof Error ? error.message : 'Unknown error occurred'
+            }
+        }
+    }
+)
+
+// =====================================================
+// LEAVE SESSION
+// =====================================================
+
+export interface LeaveSessionRequest {
+    sessionId: string
+    userId: string
+}
+
+export interface LeaveSessionResponse {
+    success: boolean
+    message?: string
+    error?: string
+}
+
+export const leaveSession = api(
+    { method: "POST", path: "/leave-session/:sessionId", expose: true },
+    async (req: LeaveSessionRequest): Promise<LeaveSessionResponse> => {
+        try {
+            const { data, error } = await supabase.rpc('leave_session', {
+                p_session_id: req.sessionId,
+                p_user_id: req.userId
+            })
+
+            if (error) {
+                return { success: false, error: error.message }
+            }
+
+            if (!data || !data.success) {
+                return { success: false, error: data?.error || 'Failed to leave session' }
+            }
+
+            return { success: true, message: data.message }
+        } catch (error) {
+            return {
+                success: false,
+                error: error instanceof Error ? error.message : 'Unknown error occurred'
+            }
+        }
+    }
+)

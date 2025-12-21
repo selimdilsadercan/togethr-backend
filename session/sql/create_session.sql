@@ -1,4 +1,6 @@
-CREATE OR REPLACE FUNCTION create_session(
+DROP FUNCTION IF EXISTS create_session;
+
+CREATE FUNCTION create_session(
     p_user_id UUID,
     p_list_id UUID DEFAULT NULL,
     p_session_name TEXT DEFAULT 'New Session'

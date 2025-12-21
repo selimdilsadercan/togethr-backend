@@ -1,5 +1,8 @@
 -- Function to get session by join code
-CREATE OR REPLACE FUNCTION get_session_by_code(
+
+DROP FUNCTION IF EXISTS get_session_by_code;
+
+CREATE FUNCTION get_session_by_code(
     p_join_code TEXT
 )
 RETURNS TABLE(
