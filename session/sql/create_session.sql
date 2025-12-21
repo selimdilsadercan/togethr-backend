@@ -10,7 +10,7 @@ RETURNS TABLE(
     list_id UUID,
     admin_user_id UUID,
     name TEXT,
-    join_code CHAR(8),
+    join_code TEXT,
     mode TEXT,
     state TEXT,
     created_at TIMESTAMPTZ
@@ -31,9 +31,9 @@ BEGIN
         
         -- Copy all items from the original list
         INSERT INTO activity_item (list_id, name, image_url, metadata)
-        SELECT v_list_id, name, image_url, metadata
-        FROM activity_item
-        WHERE activity_item.list_id = p_list_id;
+        SELECT v_list_id, ai.name, ai.image_url, ai.metadata
+        FROM activity_item ai
+        WHERE ai.list_id = p_list_id;
     ELSE
         -- Create new empty list
         INSERT INTO activity_list (owner_id, title, description, is_public)
@@ -53,17 +53,17 @@ BEGIN
     INSERT INTO session_participant (session_id, user_id, role)
     VALUES (v_session_id, p_user_id, 'admin');
     
-    -- Return session details (fixed - explicitly reference session columns)
+    -- Return session details (fixed - explicitly cast to match return types)
     RETURN QUERY
     SELECT 
-        activity_session.id,
-        activity_session.list_id,
-        activity_session.admin_user_id,
-        activity_session.name,
-        activity_session.join_code,
-        activity_session.mode,
-        activity_session.state,
-        activity_session.created_at
+        activity_session.id::UUID,
+        activity_session.list_id::UUID,
+        activity_session.admin_user_id::UUID,
+        activity_session.name::TEXT,
+        activity_session.join_code::TEXT,
+        activity_session.mode::TEXT,
+        activity_session.state::TEXT,
+        activity_session.created_at::TIMESTAMPTZ
     FROM activity_session
     WHERE activity_session.id = v_session_id;
     

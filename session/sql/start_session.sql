@@ -44,7 +44,7 @@ BEGIN
     
     -- Update session state to 'active'
     UPDATE activity_session
-    SET state = 'active', updated_at = NOW()
+    SET state = 'active'
     WHERE id = p_session_id
     RETURNING * INTO session_record;
     
@@ -58,8 +58,7 @@ BEGIN
             'join_code', session_record.join_code,
             'mode', session_record.mode,
             'state', session_record.state,
-            'created_at', session_record.created_at,
-            'updated_at', session_record.updated_at
+            'created_at', session_record.created_at
         )
     );
 END;

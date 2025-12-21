@@ -61,7 +61,7 @@ BEGIN
         ) INTO votes_data
         FROM vote v
         JOIN activity_item ai ON v.item_id = ai.id
-        JOIN app_user u ON v.user_id = u.id
+        JOIN "user" u ON v.user_id = u.id
         WHERE v.session_id = p_session_id AND v.matchup_id IS NULL;
     END IF;
     

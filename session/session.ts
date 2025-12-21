@@ -435,3 +435,39 @@ export const leaveSession = api(
         }
     }
 )
+
+// =====================================================
+// GET USER ACTIVE SESSIONS
+// =====================================================
+
+export interface GetUserActiveSessionsRequest {
+    userId: string
+}
+
+export interface GetUserActiveSessionsResponse {
+    success: boolean
+    sessions?: ActivitySession[]
+    error?: string
+}
+
+export const getUserActiveSessions = api(
+    { method: "GET", path: "/get-user-active-sessions/:userId", expose: true },
+    async (req: GetUserActiveSessionsRequest): Promise<GetUserActiveSessionsResponse> => {
+        try {
+            const { data, error } = await supabase.rpc('get_user_active_sessions', {
+                p_user_id: req.userId
+            })
+
+            if (error) {
+                return { success: false, error: error.message }
+            }
+
+            return { success: true, sessions: (data as ActivitySession[]) ?? [] }
+        } catch (error) {
+            return {
+                success: false,
+                error: error instanceof Error ? error.message : 'Unknown error occurred'
+            }
+        }
+    }
+)
