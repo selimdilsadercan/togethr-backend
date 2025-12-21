@@ -72,7 +72,7 @@ export interface ActivityItem {
 // =====================================================
 
 export interface CreateListRequest {
-    clerkId: string
+    ownerId: string
     title: string
     description?: string
     category?: string
@@ -164,14 +164,8 @@ export const createList = api(
     { method: "POST", path: "/list", expose: true },
     async (req: CreateListRequest): Promise<CreateListResponse> => {
         try {
-            // Validate user
-            const userValidation = await validateUser(req.clerkId)
-            if (!userValidation.success) {
-                return { success: false, error: userValidation.error }
-            }
-
             const { data, error } = await supabase.rpc('create_list', {
-                p_owner_id: userValidation.userId,
+                p_owner_id: req.ownerId,
                 p_title: req.title,
                 p_description: req.description ?? null,
                 p_category: req.category ?? null,
