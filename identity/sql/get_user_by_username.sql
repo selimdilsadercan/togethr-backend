@@ -3,7 +3,7 @@
 DROP FUNCTION IF EXISTS get_user_by_username(TEXT);
 CREATE FUNCTION get_user_by_username(p_username TEXT)
 RETURNS TABLE(
-    user_id UUID,
+    id UUID,
     clerk_id TEXT,
     username TEXT,
     role TEXT,
@@ -17,7 +17,7 @@ AS $$
 BEGIN
     RETURN QUERY
     SELECT 
-        u.id AS user_id,
+        u.id,
         u.clerk_id,
         u.username,
         u.role,

@@ -6,7 +6,7 @@ import { supabase } from "../supabase"
 // =====================================================
 
 export interface User {
-    user_id: string
+    id: string
     clerk_id: string
     username: string
     role: 'regular' | 'publisher' | 'system_admin'
@@ -53,7 +53,7 @@ export interface GetUserResponse {
 
 // Update User
 export interface UpdateUserRequest {
-    clerkId: string
+    userId: string
     username?: string
 }
 
@@ -65,7 +65,7 @@ export interface UpdateUserResponse {
 
 // Change Role (Admin only)
 export interface ChangeUserRoleRequest {
-    adminClerkId: string
+    adminUserId: string
     targetUserId: string
     newRole: 'regular' | 'publisher' | 'system_admin'
 }
@@ -78,7 +78,7 @@ export interface ChangeUserRoleResponse {
 
 // Change Status (Admin only)
 export interface ChangeUserStatusRequest {
-    adminClerkId: string
+    adminUserId: string
     targetUserId: string
     newStatus: 'active' | 'banned' | 'deactivated'
 }
@@ -91,7 +91,7 @@ export interface ChangeUserStatusResponse {
 
 // Delete User
 export interface DeleteUserRequest {
-    clerkId: string
+    userId: string
 }
 
 export interface DeleteUserResponse {
@@ -103,24 +103,11 @@ export interface DeleteUserResponse {
 // HELPER FUNCTIONS
 // =====================================================
 
-async function validateAdminUser(clerkId: string): Promise<{ success: boolean; userId?: string; error?: string }> {
-    const { data, error } = await supabase.rpc('get_user_by_clerk_id', {
-        p_clerk_id: clerkId
+async function isUserAdmin(userId: string): Promise<boolean> {
+    const { data, error } = await supabase.rpc('is_user_admin', {
+        p_user_id: userId
     })
-
-    if (error || !data || data.length === 0) {
-        return { success: false, error: 'User not found' }
-    }
-
-    const { data: isAdmin, error: adminError } = await supabase.rpc('is_user_admin', {
-        p_user_id: data[0].user_id
-    })
-
-    if (adminError || !isAdmin) {
-        return { success: false, error: 'Unauthorized: Admin access required' }
-    }
-
-    return { success: true, userId: data[0].user_id }
+    return !error && data === true
 }
 
 // =====================================================
@@ -245,20 +232,11 @@ export const getUserByUsername = api(
  * Update user profile
  */
 export const updateUser = api(
-    { method: "PUT", path: "/identity/user", expose: true },
+    { method: "PUT", path: "/identity/user/:userId", expose: true },
     async (req: UpdateUserRequest): Promise<UpdateUserResponse> => {
         try {
-            // First get user ID from clerk ID
-            const { data: userData, error: userError } = await supabase.rpc('get_user_by_clerk_id', {
-                p_clerk_id: req.clerkId
-            })
-
-            if (userError || !userData || userData.length === 0) {
-                return { success: false, error: 'User not found' }
-            }
-
             const { data, error } = await supabase.rpc('update_user', {
-                p_user_id: userData[0].user_id,
+                p_user_id: req.userId,
                 p_username: req.username ?? null
             })
 
@@ -289,9 +267,9 @@ export const changeUserRole = api(
     async (req: ChangeUserRoleRequest): Promise<ChangeUserRoleResponse> => {
         try {
             // Validate admin
-            const adminValidation = await validateAdminUser(req.adminClerkId)
-            if (!adminValidation.success) {
-                return { success: false, error: adminValidation.error }
+            const admin = await isUserAdmin(req.adminUserId)
+            if (!admin) {
+                return { success: false, error: 'Unauthorized: Admin access required' }
             }
 
             const { data, error } = await supabase.rpc('change_user_role', {
@@ -326,9 +304,9 @@ export const changeUserStatus = api(
     async (req: ChangeUserStatusRequest): Promise<ChangeUserStatusResponse> => {
         try {
             // Validate admin
-            const adminValidation = await validateAdminUser(req.adminClerkId)
-            if (!adminValidation.success) {
-                return { success: false, error: adminValidation.error }
+            const admin = await isUserAdmin(req.adminUserId)
+            if (!admin) {
+                return { success: false, error: 'Unauthorized: Admin access required' }
             }
 
             const { data, error } = await supabase.rpc('change_user_status', {
@@ -356,23 +334,14 @@ export const changeUserStatus = api(
 )
 
 /**
- * Delete user (self-delete or admin)
+ * Delete user
  */
 export const deleteUser = api(
-    { method: "DELETE", path: "/identity/user", expose: true },
+    { method: "DELETE", path: "/identity/user/:userId", expose: true },
     async (req: DeleteUserRequest): Promise<DeleteUserResponse> => {
         try {
-            // Get user ID from clerk ID
-            const { data: userData, error: userError } = await supabase.rpc('get_user_by_clerk_id', {
-                p_clerk_id: req.clerkId
-            })
-
-            if (userError || !userData || userData.length === 0) {
-                return { success: false, error: 'User not found' }
-            }
-
             const { data, error } = await supabase.rpc('delete_user', {
-                p_user_id: userData[0].user_id
+                p_user_id: req.userId
             })
 
             if (error) {

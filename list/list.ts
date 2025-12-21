@@ -5,16 +5,6 @@ import { supabase } from "../supabase"
 // HELPER FUNCTIONS
 // =====================================================
 
-async function validateUser(clerkId: string): Promise<{ success: boolean; userId?: string; error?: string }> {
-    const { data, error } = await supabase.rpc('get_user_by_clerk_id', {
-        p_clerk_id: clerkId
-    })
-    if (error || !data || data.length === 0) {
-        return { success: false, error: 'User not found' }
-    }
-    return { success: true, userId: data[0].user_id }
-}
-
 async function validateListOwnership(userId: string, listId: string): Promise<{ success: boolean; list?: any; error?: string }> {
     const { data, error } = await supabase.rpc('get_list', {
         p_list_id: listId
@@ -26,6 +16,13 @@ async function validateListOwnership(userId: string, listId: string): Promise<{ 
         return { success: false, error: 'Unauthorized: Not the list owner' }
     }
     return { success: true, list: data }
+}
+
+async function isUserAdmin(userId: string): Promise<boolean> {
+    const { data, error } = await supabase.rpc('is_user_admin', {
+        p_user_id: userId
+    })
+    return !error && data === true
 }
 
 // =====================================================
@@ -42,15 +39,6 @@ export interface ActivityList {
     created_at: string
     updated_at: string
     item_count?: number
-}
-
-export interface User {
-    user_id: string
-    username: string
-    email: string
-    role: string
-    status: string
-    created_at: string
 }
 
 export interface ActivityListWithItems extends ActivityList {
@@ -96,7 +84,7 @@ export interface GetListResponse {
 }
 
 export interface GetUserListsRequest {
-    clerkId: string
+    userId: string
 }
 
 export interface GetUserListsResponse {
@@ -116,7 +104,7 @@ export interface GetPublicListsResponse {
 }
 
 export interface GetAllListsRequest {
-    clerkId: string
+    userId: string
     limit?: number
     offset?: number
     category?: string
@@ -129,7 +117,7 @@ export interface GetAllListsResponse {
 }
 
 export interface UpdateListRequest {
-    clerkId: string
+    userId: string
     listId: string
     title?: string
     description?: string
@@ -144,7 +132,7 @@ export interface UpdateListResponse {
 }
 
 export interface DeleteListRequest {
-    clerkId: string
+    userId: string
     listId: string
 }
 
@@ -216,20 +204,14 @@ export const getList = api(
 )
 
 /**
- * Get all lists for the authenticated user
+ * Get all lists for the user
  */
 export const getUserLists = api(
-    { method: "GET", path: "/list/user", expose: true },
+    { method: "GET", path: "/list/user/:userId", expose: true },
     async (req: GetUserListsRequest): Promise<GetUserListsResponse> => {
         try {
-            // Validate user
-            const userValidation = await validateUser(req.clerkId)
-            if (!userValidation.success) {
-                return { success: false, error: userValidation.error }
-            }
-
             const { data, error } = await supabase.rpc('get_user_lists', {
-                p_user_id: userValidation.userId
+                p_user_id: req.userId
             })
 
             if (error) {
@@ -247,7 +229,7 @@ export const getUserLists = api(
 )
 
 /**
- * Get public lists with optional filtering and pagination
+ * Get public lists with optional filtering
  */
 export const getPublicLists = api(
     { method: "GET", path: "/list/public", expose: true },
@@ -275,26 +257,12 @@ export const getPublicLists = api(
  * Get all lists (admin only) with optional filtering and pagination
  */
 export const getAllLists = api(
-    { method: "GET", path: "/list/admin/all/:clerkId", expose: true },
+    { method: "GET", path: "/list/admin/all/:userId", expose: true },
     async (req: GetAllListsRequest): Promise<GetAllListsResponse> => {
         try {
-            // Get user from Clerk ID
-            const { data: userData, error: userError } = await supabase.rpc('get_user_by_clerk_id', {
-                p_clerk_id: req.clerkId
-            })
-
-            if (userError || !userData || userData.length === 0) {
-                return { success: false, error: 'User not found' }
-            }
-
-            const user = userData[0] as User
-
             // Check if user is admin
-            const { data: isAdmin, error: adminError } = await supabase.rpc('is_user_admin', {
-                p_user_id: user.user_id
-            })
-
-            if (adminError || !isAdmin) {
+            const admin = await isUserAdmin(req.userId)
+            if (!admin) {
                 return { success: false, error: 'Unauthorized: Admin access required' }
             }
 
@@ -326,14 +294,8 @@ export const updateList = api(
     { method: "PUT", path: "/list/:listId", expose: true },
     async (req: UpdateListRequest): Promise<UpdateListResponse> => {
         try {
-            // Validate user
-            const userValidation = await validateUser(req.clerkId)
-            if (!userValidation.success) {
-                return { success: false, error: userValidation.error }
-            }
-
             // Validate ownership
-            const ownershipValidation = await validateListOwnership(userValidation.userId!, req.listId)
+            const ownershipValidation = await validateListOwnership(req.userId, req.listId)
             if (!ownershipValidation.success) {
                 return { success: false, error: ownershipValidation.error }
             }
@@ -371,14 +333,8 @@ export const deleteList = api(
     { method: "DELETE", path: "/list/:listId", expose: true },
     async (req: DeleteListRequest): Promise<DeleteListResponse> => {
         try {
-            // Validate user
-            const userValidation = await validateUser(req.clerkId)
-            if (!userValidation.success) {
-                return { success: false, error: userValidation.error }
-            }
-
             // Validate ownership
-            const ownershipValidation = await validateListOwnership(userValidation.userId!, req.listId)
+            const ownershipValidation = await validateListOwnership(req.userId, req.listId)
             if (!ownershipValidation.success) {
                 return { success: false, error: ownershipValidation.error }
             }

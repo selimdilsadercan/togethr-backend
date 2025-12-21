@@ -5,14 +5,11 @@ import { supabase } from "../supabase"
 // HELPER FUNCTIONS
 // =====================================================
 
-async function validateUser(clerkId: string): Promise<{ success: boolean; userId?: string; error?: string }> {
-    const { data, error } = await supabase.rpc('get_user_by_clerk_id', {
-        p_clerk_id: clerkId
+async function isUserAdmin(userId: string): Promise<boolean> {
+    const { data, error } = await supabase.rpc('is_user_admin', {
+        p_user_id: userId
     })
-    if (error || !data || data.length === 0) {
-        return { success: false, error: 'User not found' }
-    }
-    return { success: true, userId: data[0].user_id }
+    return !error && data === true
 }
 
 // =====================================================
@@ -35,7 +32,7 @@ export interface Feedback {
 // =====================================================
 
 export interface CreateFeedbackRequest {
-    clerkId: string
+    userId: string
     type: string
     message: string
     metadata?: string
@@ -58,7 +55,7 @@ export interface GetFeedbackResponse {
 }
 
 export interface GetAllFeedbacksRequest {
-    clerkId: string
+    userId: string
     limit?: number
     offset?: number
     status?: string
@@ -71,7 +68,7 @@ export interface GetAllFeedbacksResponse {
 }
 
 export interface DeleteFeedbackRequest {
-    clerkId: string
+    userId: string
     feedbackId: string
 }
 
@@ -91,14 +88,8 @@ export const createFeedback = api(
     { method: "POST", path: "/feedback", expose: true },
     async (req: CreateFeedbackRequest): Promise<CreateFeedbackResponse> => {
         try {
-            // Validate user
-            const userValidation = await validateUser(req.clerkId)
-            if (!userValidation.success) {
-                return { success: false, error: userValidation.error }
-            }
-
             const { data, error } = await supabase.rpc('create_feedback', {
-                p_user_id: userValidation.userId,
+                p_user_id: req.userId,
                 p_type: req.type,
                 p_message: req.message,
                 p_metadata: req.metadata ?? null
@@ -151,21 +142,12 @@ export const getFeedback = api(
  * Get all feedbacks (admin only)
  */
 export const getAllFeedbacks = api(
-    { method: "GET", path: "/feedback/admin/all/:clerkId", expose: true },
+    { method: "GET", path: "/feedback/admin/all/:userId", expose: true },
     async (req: GetAllFeedbacksRequest): Promise<GetAllFeedbacksResponse> => {
         try {
-            // Validate user
-            const userValidation = await validateUser(req.clerkId)
-            if (!userValidation.success) {
-                return { success: false, error: userValidation.error }
-            }
-
             // Check if user is admin
-            const { data: isAdmin, error: adminError } = await supabase.rpc('is_user_admin', {
-                p_user_id: userValidation.userId
-            })
-
-            if (adminError || !isAdmin) {
+            const admin = await isUserAdmin(req.userId)
+            if (!admin) {
                 return { success: false, error: 'Unauthorized: Admin access required' }
             }
 
@@ -196,18 +178,9 @@ export const deleteFeedback = api(
     { method: "DELETE", path: "/feedback/:feedbackId", expose: true },
     async (req: DeleteFeedbackRequest): Promise<DeleteFeedbackResponse> => {
         try {
-            // Validate user
-            const userValidation = await validateUser(req.clerkId)
-            if (!userValidation.success) {
-                return { success: false, error: userValidation.error }
-            }
-
             // Check if user is admin
-            const { data: isAdmin, error: adminError } = await supabase.rpc('is_user_admin', {
-                p_user_id: userValidation.userId
-            })
-
-            if (adminError || !isAdmin) {
+            const admin = await isUserAdmin(req.userId)
+            if (!admin) {
                 return { success: false, error: 'Unauthorized: Admin access required' }
             }
 

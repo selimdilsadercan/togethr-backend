@@ -6,16 +6,6 @@ import { ActivityItem } from "./list"
 // HELPER FUNCTIONS
 // =====================================================
 
-async function validateUser(clerkId: string): Promise<{ success: boolean; userId?: string; error?: string }> {
-    const { data, error } = await supabase.rpc('get_user_by_clerk_id', {
-        p_clerk_id: clerkId
-    })
-    if (error || !data || data.length === 0) {
-        return { success: false, error: 'User not found' }
-    }
-    return { success: true, userId: data[0].user_id }
-}
-
 async function validateListOwnership(userId: string, listId: string): Promise<{ success: boolean; list?: any; error?: string }> {
     const { data, error } = await supabase.rpc('get_list', {
         p_list_id: listId
@@ -46,7 +36,7 @@ async function getItemListId(itemId: string): Promise<{ success: boolean; listId
 // =====================================================
 
 export interface AddItemRequest {
-    clerkId: string
+    userId: string
     listId: string
     name: string
     imageUrl?: string
@@ -60,7 +50,6 @@ export interface AddItemResponse {
 }
 
 export interface GetItemsRequest {
-    clerkId: string
     listId: string
 }
 
@@ -71,7 +60,7 @@ export interface GetItemsResponse {
 }
 
 export interface UpdateItemRequest {
-    clerkId: string
+    userId: string
     itemId: string
     name?: string
     imageUrl?: string
@@ -85,7 +74,7 @@ export interface UpdateItemResponse {
 }
 
 export interface DeleteItemRequest {
-    clerkId: string
+    userId: string
     itemId: string
 }
 
@@ -105,14 +94,8 @@ export const addItem = api(
     { method: "POST", path: "/list/:listId/item", expose: true },
     async (req: AddItemRequest): Promise<AddItemResponse> => {
         try {
-            // Validate user
-            const userValidation = await validateUser(req.clerkId)
-            if (!userValidation.success) {
-                return { success: false, error: userValidation.error }
-            }
-
             // Validate ownership
-            const ownershipValidation = await validateListOwnership(userValidation.userId!, req.listId)
+            const ownershipValidation = await validateListOwnership(req.userId, req.listId)
             if (!ownershipValidation.success) {
                 return { success: false, error: ownershipValidation.error }
             }
@@ -145,25 +128,6 @@ export const getItems = api(
     { method: "GET", path: "/list/:listId/items", expose: true },
     async (req: GetItemsRequest): Promise<GetItemsResponse> => {
         try {
-            // Validate user
-            const userValidation = await validateUser(req.clerkId)
-            if (!userValidation.success) {
-                return { success: false, error: userValidation.error }
-            }
-
-            // Check list exists and user has access (owner or public)
-            const { data: listData, error: listError } = await supabase.rpc('get_list', {
-                p_list_id: req.listId
-            })
-
-            if (listError || !listData) {
-                return { success: false, error: 'List not found' }
-            }
-
-            if (listData.owner_id !== userValidation.userId && !listData.is_public) {
-                return { success: false, error: 'Unauthorized: Cannot access this list' }
-            }
-
             const { data, error } = await supabase.rpc('get_list_items', {
                 p_list_id: req.listId
             })
@@ -189,12 +153,6 @@ export const updateItem = api(
     { method: "PUT", path: "/list/item/:itemId", expose: true },
     async (req: UpdateItemRequest): Promise<UpdateItemResponse> => {
         try {
-            // Validate user
-            const userValidation = await validateUser(req.clerkId)
-            if (!userValidation.success) {
-                return { success: false, error: userValidation.error }
-            }
-
             // Get item's list ID
             const itemList = await getItemListId(req.itemId)
             if (!itemList.success) {
@@ -202,7 +160,7 @@ export const updateItem = api(
             }
 
             // Validate ownership of parent list
-            const ownershipValidation = await validateListOwnership(userValidation.userId!, itemList.listId!)
+            const ownershipValidation = await validateListOwnership(req.userId, itemList.listId!)
             if (!ownershipValidation.success) {
                 return { success: false, error: ownershipValidation.error }
             }
@@ -239,12 +197,6 @@ export const deleteItem = api(
     { method: "DELETE", path: "/list/item/:itemId", expose: true },
     async (req: DeleteItemRequest): Promise<DeleteItemResponse> => {
         try {
-            // Validate user
-            const userValidation = await validateUser(req.clerkId)
-            if (!userValidation.success) {
-                return { success: false, error: userValidation.error }
-            }
-
             // Get item's list ID
             const itemList = await getItemListId(req.itemId)
             if (!itemList.success) {
@@ -252,7 +204,7 @@ export const deleteItem = api(
             }
 
             // Validate ownership of parent list
-            const ownershipValidation = await validateListOwnership(userValidation.userId!, itemList.listId!)
+            const ownershipValidation = await validateListOwnership(req.userId, itemList.listId!)
             if (!ownershipValidation.success) {
                 return { success: false, error: ownershipValidation.error }
             }

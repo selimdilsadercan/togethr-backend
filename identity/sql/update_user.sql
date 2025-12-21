@@ -25,7 +25,7 @@ BEGIN
     
     RETURN json_build_object(
         'success', true,
-        'user_id', v_user.id,
+        'id', v_user.id,
         'clerk_id', v_user.clerk_id,
         'username', v_user.username,
         'role', v_user.role,

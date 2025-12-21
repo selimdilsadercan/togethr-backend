@@ -18,7 +18,7 @@ BEGIN
     RETURNING id, clerk_id, username, role, status, created_at, updated_at INTO v_user;
     
     RETURN json_build_object(
-        'user_id', v_user.id,
+        'id', v_user.id,
         'clerk_id', v_user.clerk_id,
         'username', v_user.username,
         'role', v_user.role,
