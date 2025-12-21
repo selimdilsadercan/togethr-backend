@@ -86,7 +86,6 @@ export interface CreateListResponse {
 }
 
 export interface GetListRequest {
-    clerkId: string
     listId: string
 }
 
@@ -200,12 +199,6 @@ export const getList = api(
     { method: "GET", path: "/list/:listId", expose: true },
     async (req: GetListRequest): Promise<GetListResponse> => {
         try {
-            // Validate user
-            const userValidation = await validateUser(req.clerkId)
-            if (!userValidation.success) {
-                return { success: false, error: userValidation.error }
-            }
-
             const { data, error } = await supabase.rpc('get_list', {
                 p_list_id: req.listId
             })
@@ -216,11 +209,6 @@ export const getList = api(
 
             if (!data) {
                 return { success: false, error: 'List not found' }
-            }
-
-            // Check if user owns list or list is public
-            if (data.owner_id !== userValidation.userId && !data.is_public) {
-                return { success: false, error: 'Unauthorized: Cannot access this list' }
             }
 
             return { success: true, list: data as ActivityListWithItems }
