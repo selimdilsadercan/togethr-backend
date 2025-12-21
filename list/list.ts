@@ -107,8 +107,6 @@ export interface GetUserListsResponse {
 }
 
 export interface GetPublicListsRequest {
-    limit?: number
-    offset?: number
     category?: string
 }
 
@@ -274,8 +272,6 @@ export const getPublicLists = api(
     async (req: GetPublicListsRequest): Promise<GetPublicListsResponse> => {
         try {
             const { data, error } = await supabase.rpc('get_public_lists', {
-                p_limit: req.limit ?? 20,
-                p_offset: req.offset ?? 0,
                 p_category: req.category ?? null
             })
 

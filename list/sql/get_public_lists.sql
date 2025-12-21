@@ -1,9 +1,7 @@
 -- GET PUBLIC LISTS - Public listeleri getirme (pagination)
 -- =====================================================
-DROP FUNCTION IF EXISTS get_public_lists(INTEGER, INTEGER, TEXT);
+DROP FUNCTION IF EXISTS get_public_lists(TEXT);
 CREATE FUNCTION get_public_lists(
-    p_limit INTEGER DEFAULT 20,
-    p_offset INTEGER DEFAULT 0,
     p_category TEXT DEFAULT NULL
 )
 RETURNS JSON
@@ -32,8 +30,6 @@ BEGIN
         WHERE l.is_public = TRUE
           AND (p_category IS NULL OR l.category = p_category)
         ORDER BY l.created_at DESC
-        LIMIT p_limit
-        OFFSET p_offset
     ) t;
     
     RETURN v_result;
