@@ -12,6 +12,8 @@ BEGIN
     SELECT json_build_object(
         'id', l.id,
         'owner_id', l.owner_id,
+        'owner_username', u.username,
+        'owner_avatar', u.avatar,
         'title', l.title,
         'description', l.description,
         'category', l.category,
@@ -34,6 +36,7 @@ BEGIN
         )
     ) INTO v_result
     FROM activity_list l
+    LEFT JOIN "user" u ON l.owner_id = u.id
     WHERE l.id = p_list_id;
     
     RETURN v_result;

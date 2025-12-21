@@ -42,6 +42,8 @@ export interface ActivityList {
 }
 
 export interface ActivityListWithItems extends ActivityList {
+    owner_username: string | null
+    owner_avatar: string | null
     items: ActivityItem[]
 }
 
