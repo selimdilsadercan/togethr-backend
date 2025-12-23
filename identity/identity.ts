@@ -368,3 +368,57 @@ export const deleteUser = api(
         }
     }
 )
+
+// =====================================================
+// GET ALL USERS (ADMIN)
+// =====================================================
+
+export interface GetAllUsersRequest {
+    userId: string
+    limit?: number
+    offset?: number
+}
+
+export interface UserWithStats extends User {
+    lists_count: number
+    friends_count: number
+}
+
+export interface GetAllUsersResponse {
+    success: boolean
+    users?: UserWithStats[]
+    error?: string
+}
+
+/**
+ * Get all users with stats (Admin only)
+ */
+export const getAllUsers = api(
+    { method: "GET", path: "/identity/admin/users/:userId", expose: true },
+    async (req: GetAllUsersRequest): Promise<GetAllUsersResponse> => {
+        try {
+            // Check if user is admin
+            const admin = await isUserAdmin(req.userId)
+            if (!admin) {
+                return { success: false, error: 'Unauthorized: Admin access required' }
+            }
+
+            // Get all users with stats
+            const { data, error } = await supabase.rpc('get_all_users', {
+                p_limit: req.limit ?? 20,
+                p_offset: req.offset ?? 0
+            })
+
+            if (error) {
+                return { success: false, error: error.message }
+            }
+
+            return { success: true, users: (data as UserWithStats[]) ?? [] }
+        } catch (error) {
+            return {
+                success: false,
+                error: error instanceof Error ? error.message : 'Unknown error occurred'
+            }
+        }
+    }
+)

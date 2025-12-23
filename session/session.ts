@@ -1,15 +1,6 @@
 import { api } from "encore.dev/api"
 import { supabase } from "../supabase"
 
-export interface User {
-    id: string
-    username: string
-    email: string
-    role: string
-    status: string
-    created_at: string
-}
-
 export interface ActivitySession {
     id: string
     list_id: string
@@ -58,24 +49,6 @@ export interface GetSessionResponse {
     error?: string
 }
 
-export interface GetAllUsersRequest {
-    userId: string
-    limit?: number
-    offset?: number
-}
-
-export interface UserWithStats extends User {
-    updated_at: string
-    lists_count: number
-    friends_count: number
-}
-
-export interface GetAllUsersResponse {
-    success: boolean
-    users?: UserWithStats[]
-    error?: string
-}
-
 export interface JoinWithSessionCodeRequest {
     userId: string
     sessionCode: string
@@ -89,49 +62,8 @@ export interface JoinWithSessionCodeResponse {
 }
 
 // =====================================================
-// HELPER FUNCTIONS
-// =====================================================
-
-async function isUserAdmin(userId: string): Promise<boolean> {
-    const { data, error } = await supabase.rpc('is_user_admin', {
-        p_user_id: userId
-    })
-    return !error && data === true
-}
-
-// =====================================================
 // API ENDPOINTS
 // =====================================================
-
-export const getAllUsers = api(
-    { method: "GET", path: "/admin/users/:userId", expose: true },
-    async (req: GetAllUsersRequest): Promise<GetAllUsersResponse> => {
-        try {
-            // Check if user is admin
-            const admin = await isUserAdmin(req.userId)
-            if (!admin) {
-                return { success: false, error: 'Unauthorized: Admin access required' }
-            }
-
-            // Get all users with stats
-            const { data, error } = await supabase.rpc('get_all_users', {
-                p_limit: req.limit ?? 20,
-                p_offset: req.offset ?? 0
-            })
-
-            if (error) {
-                return { success: false, error: error.message }
-            }
-
-            return { success: true, users: (data as UserWithStats[]) ?? [] }
-        } catch (error) {
-            return {
-                success: false,
-                error: error instanceof Error ? error.message : 'Unknown error occurred'
-            }
-        }
-    }
-)
 
 export const createSession = api(
     { method: "POST", path: "/create-session", expose: true },
