@@ -58,6 +58,7 @@ export interface JoinWithSessionCodeResponse {
     success: boolean
     sessionId?: string
     session?: ActivitySession
+    alreadyMember?: boolean
     error?: string
 }
 
@@ -97,7 +98,8 @@ export const joinWithSessionCode = api(
     { method: "POST", path: "/join-with-session-code/:sessionCode", expose: true },
     async (req: JoinWithSessionCodeRequest): Promise<JoinWithSessionCodeResponse> => {
         try {
-            const { data, error } = await supabase.rpc('get_session_by_code', {
+            const { data, error } = await supabase.rpc('join_session_by_code', {
+                p_user_id: req.userId,
                 p_join_code: req.sessionCode
             })
 
@@ -105,24 +107,15 @@ export const joinWithSessionCode = api(
                 return { success: false, error: error.message }
             }
 
-            if (!data || data.length === 0) {
-                return { success: false, error: 'Session not found' }
+            if (!data || !data.success) {
+                return { success: false, error: data?.error || 'Failed to join session' }
             }
 
-            const sessionData = data[0] as any
             return { 
                 success: true, 
-                sessionId: sessionData.session_id,
-                session: {
-                    id: sessionData.session_id,
-                    list_id: sessionData.list_id,
-                    admin_user_id: sessionData.admin_user_id,
-                    name: sessionData.name,
-                    join_code: sessionData.join_code,
-                    mode: sessionData.mode,
-                    state: sessionData.state,
-                    created_at: sessionData.created_at
-                } as ActivitySession
+                sessionId: data.session_id,
+                session: data.session as ActivitySession,
+                alreadyMember: data.already_member
             }
         } catch (error) {
             return {
