@@ -23,8 +23,8 @@ BEGIN
     -- If list_id is provided, copy the list; otherwise create a new empty list
     IF p_list_id IS NOT NULL THEN
         -- Copy existing list
-        INSERT INTO activity_list (owner_id, title, description, category, is_public)
-        SELECT p_user_id, title || ' (Session Copy)', description, category, false
+        INSERT INTO activity_list (owner_id, title, description, category, type)
+        SELECT p_user_id, title || ' (Session Copy)', description, category, 'private'
         FROM activity_list 
         WHERE activity_list.id = p_list_id
         RETURNING activity_list.id INTO v_list_id;
@@ -36,8 +36,8 @@ BEGIN
         WHERE ai.list_id = p_list_id;
     ELSE
         -- Create new empty list
-        INSERT INTO activity_list (owner_id, title, description, is_public)
-        VALUES (p_user_id, p_session_name || ' List', 'Session list', false)
+        INSERT INTO activity_list (owner_id, title, description, type)
+        VALUES (p_user_id, p_session_name || ' List', 'Session list', 'private')
         RETURNING activity_list.id INTO v_list_id;
     END IF;
     

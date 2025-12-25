@@ -29,13 +29,15 @@ async function isUserAdmin(userId: string): Promise<boolean> {
 // TYPE DEFINITIONS
 // =====================================================
 
+export type ListType = 'private' | 'public' | 'curated'
+
 export interface ActivityList {
     id: string
     owner_id: string
     title: string
     description: string | null
     category: string | null
-    is_public: boolean
+    type: ListType
     created_at: string
     updated_at: string
     item_count?: number
@@ -66,7 +68,7 @@ export interface CreateListRequest {
     title: string
     description?: string
     category?: string
-    isPublic?: boolean
+    type?: ListType
 }
 
 export interface CreateListResponse {
@@ -97,6 +99,7 @@ export interface GetUserListsResponse {
 
 export interface GetPublicListsRequest {
     category?: string
+    type?: ListType
 }
 
 export interface GetPublicListsResponse {
@@ -110,6 +113,7 @@ export interface GetAllListsRequest {
     limit?: number
     offset?: number
     category?: string
+    type?: ListType
 }
 
 export interface GetAllListsResponse {
@@ -124,7 +128,7 @@ export interface UpdateListRequest {
     title?: string
     description?: string
     category?: string
-    isPublic?: boolean
+    type?: ListType
 }
 
 export interface UpdateListResponse {
@@ -159,7 +163,7 @@ export const createList = api(
                 p_title: req.title,
                 p_description: req.description ?? null,
                 p_category: req.category ?? null,
-                p_is_public: req.isPublic ?? false
+                p_type: req.type ?? 'private'
             })
 
             if (error) {
@@ -238,7 +242,8 @@ export const getPublicLists = api(
     async (req: GetPublicListsRequest): Promise<GetPublicListsResponse> => {
         try {
             const { data, error } = await supabase.rpc('get_public_lists', {
-                p_category: req.category ?? null
+                p_category: req.category ?? null,
+                p_type: req.type ?? null
             })
 
             if (error) {
@@ -272,7 +277,8 @@ export const getAllLists = api(
             const { data, error } = await supabase.rpc('get_all_lists', {
                 p_limit: req.limit ?? 20,
                 p_offset: req.offset ?? 0,
-                p_category: req.category ?? null
+                p_category: req.category ?? null,
+                p_type: req.type ?? null
             })
 
             if (error) {
@@ -307,7 +313,7 @@ export const updateList = api(
                 p_title: req.title ?? null,
                 p_description: req.description ?? null,
                 p_category: req.category ?? null,
-                p_is_public: req.isPublic ?? null
+                p_type: req.type ?? null
             })
 
             if (error) {
@@ -355,6 +361,41 @@ export const deleteList = api(
             }
 
             return { success: true }
+        } catch (error) {
+            return {
+                success: false,
+                error: error instanceof Error ? error.message : 'Unknown error occurred'
+            }
+        }
+    }
+)
+
+export interface GetCuratedListsRequest {
+    category?: string
+}
+
+export interface GetCuratedListsResponse {
+    success: boolean
+    lists?: ActivityList[]
+    error?: string
+}
+
+/**
+ * Get curated lists with optional filtering
+ */
+export const getCuratedLists = api(
+    { method: "GET", path: "/list/curated", expose: true },
+    async (req: GetCuratedListsRequest): Promise<GetCuratedListsResponse> => {
+        try {
+            const { data, error } = await supabase.rpc('get_curated_lists', {
+                p_category: req.category ?? null
+            })
+
+            if (error) {
+                return { success: false, error: error.message }
+            }
+
+            return { success: true, lists: (data as ActivityList[]) ?? [] }
         } catch (error) {
             return {
                 success: false,

@@ -20,13 +20,14 @@ CREATE TABLE activity_list (
     title           TEXT NOT NULL,
     description     TEXT,
     category        TEXT,
-    is_public       BOOLEAN NOT NULL DEFAULT FALSE,
+    type            TEXT NOT NULL DEFAULT 'private'
+                    CHECK (type IN ('private', 'public', 'curated')),
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX idx_activity_list_owner    ON activity_list(owner_id);
-CREATE INDEX idx_activity_list_public   ON activity_list(is_public);
+CREATE INDEX idx_activity_list_type     ON activity_list(type);
 CREATE INDEX idx_activity_list_category ON activity_list(category);
 
 -- ====== ITEM ======

@@ -17,7 +17,7 @@ BEGIN
         'title', l.title,
         'description', l.description,
         'category', l.category,
-        'is_public', l.is_public,
+        'type', l.type,
         'created_at', l.created_at,
         'updated_at', l.updated_at,
         'items', COALESCE(

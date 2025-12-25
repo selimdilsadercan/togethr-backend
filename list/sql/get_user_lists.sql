@@ -20,7 +20,7 @@ BEGIN
             l.title,
             l.description,
             l.category,
-            l.is_public,
+            l.type,
             l.created_at,
             l.updated_at,
             (SELECT COUNT(*) FROM activity_item WHERE list_id = l.id) as item_count

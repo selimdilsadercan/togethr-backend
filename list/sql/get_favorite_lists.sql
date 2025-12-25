@@ -20,7 +20,7 @@ BEGIN
             l.title,
             l.description,
             l.category,
-            l.is_public,
+            l.type,
             l.created_at,
             l.updated_at,
             f.created_at as favorited_at,
