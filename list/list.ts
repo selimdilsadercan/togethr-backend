@@ -38,6 +38,7 @@ export interface ActivityList {
     description: string | null
     category: string | null
     type: ListType
+    is_popular: boolean
     created_at: string
     updated_at: string
     item_count?: number
@@ -424,6 +425,41 @@ export const getUserPrivateLists = api(
         try {
             const { data, error } = await supabase.rpc('get_user_private_lists', {
                 p_user_id: req.userId
+            })
+
+            if (error) {
+                return { success: false, error: error.message }
+            }
+
+            return { success: true, lists: (data as ActivityList[]) ?? [] }
+        } catch (error) {
+            return {
+                success: false,
+                error: error instanceof Error ? error.message : 'Unknown error occurred'
+            }
+        }
+    }
+)
+
+export interface GetPopularListsRequest {
+    category?: string
+}
+
+export interface GetPopularListsResponse {
+    success: boolean
+    lists?: ActivityList[]
+    error?: string
+}
+
+/**
+ * Get popular lists (is_popular = true)
+ */
+export const getPopularLists = api(
+    { method: "GET", path: "/list/popular", expose: true },
+    async (req: GetPopularListsRequest): Promise<GetPopularListsResponse> => {
+        try {
+            const { data, error } = await supabase.rpc('get_popular_lists', {
+                p_category: req.category ?? null
             })
 
             if (error) {
