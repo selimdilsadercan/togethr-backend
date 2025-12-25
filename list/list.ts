@@ -404,3 +404,38 @@ export const getCuratedLists = api(
         }
     }
 )
+
+export interface GetUserPrivateListsRequest {
+    userId: string
+}
+
+export interface GetUserPrivateListsResponse {
+    success: boolean
+    lists?: ActivityList[]
+    error?: string
+}
+
+/**
+ * Get user's private lists only
+ */
+export const getUserPrivateLists = api(
+    { method: "GET", path: "/list/user/:userId/private", expose: true },
+    async (req: GetUserPrivateListsRequest): Promise<GetUserPrivateListsResponse> => {
+        try {
+            const { data, error } = await supabase.rpc('get_user_private_lists', {
+                p_user_id: req.userId
+            })
+
+            if (error) {
+                return { success: false, error: error.message }
+            }
+
+            return { success: true, lists: (data as ActivityList[]) ?? [] }
+        } catch (error) {
+            return {
+                success: false,
+                error: error instanceof Error ? error.message : 'Unknown error occurred'
+            }
+        }
+    }
+)
