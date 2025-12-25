@@ -35,7 +35,7 @@ BEGIN
     -- Add user as participant if not already joined
     IF v_existing_participant IS NULL THEN
         INSERT INTO session_participant (session_id, user_id, role)
-        VALUES (v_session_id, p_user_id, 'member');
+        VALUES (v_session_id, p_user_id, 'participant');
     END IF;
     
     -- Get session details
