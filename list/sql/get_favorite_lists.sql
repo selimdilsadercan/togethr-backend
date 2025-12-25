@@ -21,6 +21,7 @@ BEGIN
             l.description,
             l.category,
             l.type,
+            l.is_popular,
             l.created_at,
             l.updated_at,
             f.created_at as favorited_at,

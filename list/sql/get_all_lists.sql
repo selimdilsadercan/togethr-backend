@@ -27,6 +27,7 @@ BEGIN
             l.description,
             l.category,
             l.type,
+            l.is_popular,
             l.created_at,
             l.updated_at,
             (SELECT COUNT(*) FROM activity_item WHERE list_id = l.id) as item_count

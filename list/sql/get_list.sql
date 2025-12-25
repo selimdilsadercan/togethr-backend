@@ -18,6 +18,7 @@ BEGIN
         'description', l.description,
         'category', l.category,
         'type', l.type,
+        'is_popular', l.is_popular,
         'created_at', l.created_at,
         'updated_at', l.updated_at,
         'items', COALESCE(
